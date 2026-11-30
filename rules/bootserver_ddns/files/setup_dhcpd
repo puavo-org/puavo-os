@@ -5,11 +5,14 @@ Encoding.default_external = Encoding::UTF_8
 
 require 'fileutils'
 require 'ipaddress'
+require 'json'
 require 'puavo/conf'
 
-def writeconf(path, data)
-  File.open("#{ path }.tmp", 'w') { |f| f.write(data) }
-  File.rename("#{ path }.tmp", path)
+def writeconfig(kea_config)
+  config_path = '/etc/kea/kea-dhcp4.conf'
+  kea_config_json = JSON.pretty_generate(kea_config) + "\n"
+  File.open("#{ config_path }.tmp", 'w') { |f| f.write(kea_config_json) }
+  File.rename("#{ config_path }.tmp", config_path)
 end
 
 class Interface
@@ -112,8 +115,8 @@ rescue
 end
 
 puavoconf = Puavo::Conf.new
-network_interfaces_filter = puavoconf.get('puavo.networking.ddns.dhcpd_interfaces') \
-                                     .split(',')
+network_interfaces_filter \
+  = puavoconf.get('puavo.networking.ddns.dhcpd_interfaces').split(',')
 ubnt_unifi_address = puavoconf.get('puavo.networking.ubnt.unifi.address')
 puavoconf.close
 
@@ -142,98 +145,98 @@ network_interfaces_for_dhcpd = network_interface_names_for_dhcpd.map do |iface|
                                end.compact
 
 if network_interfaces_for_dhcpd.empty? then
-  dhcpd_conf       = "# DISABLED\n"
-  puavo_dhcpd_conf = "# DISABLED\n"
-  ubnt_conf        = "# DISABLED\n"
-else
-  dhcpd_conf = <<EOF
-include "/etc/dhcp.d/puavo_dhcpd.conf";
-EOF
-
-  puavo_dhcpd_conf = <<EOF
-default-lease-time 7200;
-get-lease-hostnames true;
-max-lease-time 14400;
-
-authoritative;
-
-# https://help.ubnt.com/hc/en-us/articles/204909754-UniFi-Layer-3-methods-
-option space ubnt;
-option ubnt.unifi-address code 1 = ip-address;
-
-class "ubnt" {
-  match if substring (option vendor-class-identifier, 0, 4) = "ubnt";
-  option vendor-class-identifier "ubnt";
-  vendor-option-space ubnt;
-}
-
-include "/etc/dhcp.d/ubnt.conf";
-
-option architecture-type code 93 = unsigned integer 16;
-
-#{
-  network_interfaces_for_dhcpd.map do |iface|
-    <<IFACE_EOF
-subnet #{ iface.subnet } netmask #{ iface.ip.netmask } {
-  # interface #{ iface.name }
-  option domain-name "#{ iface.name_no_number }.#{ puavo_domain }";
-
-  pool {
-    #{
-      iface.dhcp_ranges.map do |range|
-        "range #{ range[0] } #{ range[1] };"
-      end.join("\n")
-    }
-
-    option domain-name-servers  #{ iface.ip };
-    option netbios-name-servers #{ iface.ip };
-    option ntp-servers          #{ iface.ip };
-    option routers              #{ iface.ip };
-    next-server                 #{ iface.ip };
-
-    if substring(option vendor-class-identifier, 0, 9) = "PXEClient" {
-      if option architecture-type = 00:07 {
-        filename "/slabx64.efi";
-      } elsif option architecture-type = 00:09 {
-        filename "/slabx64.efi";
-      } else {
-        filename "/grub-pxe-i386.0";
-      }
-    }
-
-    on commit {
-      set ClientIP  = binary-to-ascii(10, 8, ".", leased-address);
-      set ClientMac = binary-to-ascii(16, 8, ":", substring(hardware, 1, 6));
-
-      log(concat("Commit: IP: ", ClientIP,
-		 " Mac: ",       ClientMac,
-		 " Subdomain: ", "#{ iface.name_no_number }"));
-
-      execute("/usr/local/lib/puavo-update-ddns", "mac", ClientMac, ClientIP,
-              "#{ iface.name_no_number }");
+  kea_config = {
+    'Dhcp4' => {
+      'interfaces-config' => {
+        'interfaces' => [],
+      },
+      'subnet4' => [],
     }
   }
-}
-IFACE_EOF
-  end.join("\n")
-}
-EOF
-  ubnt_conf = (ubnt_unifi_address != '' \
-	         ? "option ubnt.unifi-address #{ ubnt_unifi_address };\n" \
-		 : "# DISABLED\n")
+  writeconfig(kea_config)
+  exit($exitstatus)
 end
 
-FileUtils.mkdir_p('/etc/dhcp.d')
-writeconf('/etc/dhcp.d/puavo_dhcpd.conf', puavo_dhcpd_conf)
-writeconf('/etc/dhcp.d/ubnt.conf',        ubnt_conf)
-writeconf('/etc/dhcp/dhcpd.conf',         dhcpd_conf)
+hooks_libraries = [
+  {
+    'library' => '/usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_run_script.so',
+    'parameters' => {
+      'name' => '/usr/local/lib/puavo-update-ddns',
+      'sync' => false,
+    }
+  }
+]
 
-# Write /etc/default/isc-dhcp-server so that systemd
-# does not try to start dhcpd for IPv6.
-etc_default_isc_dhcp_server = <<EOF
-INTERFACESv4="#{ (network_interfaces_for_dhcpd.map &:name).join(' ') }"
-INTERFACESv6=""
-EOF
-writeconf('/etc/default/isc-dhcp-server', etc_default_isc_dhcp_server)
+option_def = [
+  {
+    'code'  => 1,
+    'name'  => 'unifi-address',
+    'space' => 'vendor-encapsulated-options-space',
+    'type'  => 'ipv4-address',
+  }
+]
+
+subnets = network_interfaces_for_dhcpd.each_with_index.map do |iface, index|
+  {
+    'id'        => "#{ iface.ip.network }",
+    'subnet'    => "#{ iface.ip.network }/#{ iface.ip.prefix }",
+    'interface' => iface.name,
+    'pools'     => iface.dhcp_ranges.map do |first, last|
+      { 'pool' => "#{ first } - #{ last }" }
+    end,
+    'next-server' => iface.ip.address,
+    'option-data' => [
+      {
+        'name' => 'domain-name',
+        'data' => "#{ iface.name_no_number }.#{ puavo_domain }",
+      },
+      { 'name' => 'domain-name-servers',  'data' => iface.ip.address, },
+      { 'name' => 'netbios-name-servers', 'data' => iface.ip.address, },
+      { 'name' => 'ntp-servers',          'data' => iface.ip.address, },
+      { 'name' => 'routers',              'data' => iface.ip.address, }
+    ]
+  }
+end
+
+pxe_test = "substring(option[60].hex, 0, 9) == 'PXEClient'"
+client_classes = [
+  {
+    'boot-file-name' => '/slabx64.efi',
+    'name' => 'PXE-EFI32',
+    'test' => "#{ pxe_test } and option[93].hex == 0x0006",
+  },
+  {
+    'boot-file-name' => '/slabx64.efi',
+    'name' => 'PXE-EFI64',
+    'test' => "#{ pxe_test } and " \
+              "(option[93].hex == 0x0007 or option[93].hex == 0x0009)",
+  },
+  {
+    'boot-file-name' => '/grub-pxe-i386.0',
+    'name' => 'PXE-BIOS',
+    'test' => pxe_test,
+  }
+]
+
+kea_config = {
+  'Dhcp4' => {
+    'authoritative'     => true,
+    'client-classes'    => client_classes,
+    'hooks-libraries'   => hooks_libraries,
+    'interfaces-config' => {
+      'interfaces' => network_interfaces_for_dhcpd.map(&:name),
+    },
+    'lease-database' => {
+      'persist' => true,
+      'type'    => 'memfile',
+    },
+    'max-valid-lifetime' => 14400,
+    'option-def'         => option_def,
+    'subnet4'            => subnets,
+    'valid-lifetime'     => 7200,
+  }
+}
+
+writeconfig(kea_config)
 
 exit($exitstatus)
