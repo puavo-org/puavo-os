@@ -161,16 +161,7 @@ hooks_libraries = [
   }
 ]
 
-option_def = [
-  {
-    'code'  => 1,
-    'name'  => 'unifi-address',
-    'space' => 'vendor-encapsulated-options-space',
-    'type'  => 'ipv4-address',
-  }
-]
-
-subnets = network_interfaces_for_dhcpd.each_with_index.map do |iface, index|
+subnets = network_interfaces_for_dhcpd.map do |iface|
   {
     'id'        => iface.ip.network.u32,
     'subnet'    => "#{ iface.ip.network }/#{ iface.ip.prefix }",
@@ -196,11 +187,6 @@ pxe_test = "substring(option[60].hex, 0, 9) == 'PXEClient'"
 client_classes = [
   {
     'boot-file-name' => '/slabx64.efi',
-    'name' => 'PXE-EFI32',
-    'test' => "#{ pxe_test } and option[93].hex == 0x0006",
-  },
-  {
-    'boot-file-name' => '/slabx64.efi',
     'name' => 'PXE-EFI64',
     'test' => "#{ pxe_test } and " \
               "(option[93].hex == 0x0007 or option[93].hex == 0x0009)",
@@ -208,12 +194,30 @@ client_classes = [
   {
     'boot-file-name' => '/grub-pxe-i386.0',
     'name' => 'PXE-BIOS',
-    'test' => pxe_test,
-  }
+    'test' => "#{ pxe_test } and option[93].hex == 0x0000",
+  },
 ]
 
+kea_config = {
+  'Dhcp4' => {
+    'authoritative'     => true,
+    'client-classes'    => client_classes,
+    'hooks-libraries'   => hooks_libraries,
+    'interfaces-config' => {
+      'interfaces' => network_interfaces_for_dhcpd.map(&:name),
+    },
+    'lease-database' => {
+      'persist' => true,
+      'type'    => 'memfile',
+    },
+    'max-valid-lifetime' => 14400,
+    'subnet4'            => subnets,
+    'valid-lifetime'     => 7200,
+  }
+}
+
 unless ubnt_unifi_address.empty? then
-  client_classes << {
+  kea_config['Dhcp4']['client-classes'] << {
     'name' => 'ubnt',
     'test' => "substring(option[60].hex, 0, 4) == 'ubnt'",
     'option-data' => [
@@ -232,26 +236,15 @@ unless ubnt_unifi_address.empty? then
       },
     ],
   }
+  kea_config['Dhcp4']['option-def'] = [
+    {
+      'code'  => 1,
+      'name'  => 'unifi-address',
+      'space' => 'vendor-encapsulated-options-space',
+      'type'  => 'ipv4-address',
+    }
+  ]
 end
-
-kea_config = {
-  'Dhcp4' => {
-    'authoritative'     => true,
-    'client-classes'    => client_classes,
-    'hooks-libraries'   => hooks_libraries,
-    'interfaces-config' => {
-      'interfaces' => network_interfaces_for_dhcpd.map(&:name),
-    },
-    'lease-database' => {
-      'persist' => true,
-      'type'    => 'memfile',
-    },
-    'max-valid-lifetime' => 14400,
-    'option-def'         => option_def,
-    'subnet4'            => subnets,
-    'valid-lifetime'     => 7200,
-  }
-}
 
 writeconfig(kea_config)
 
