@@ -32,7 +32,7 @@ class bootserver_ddns {
                  , Package['bind9']
                  , Package['bind9-utils']
                  , Package['ipcalc']
-                 , Package['isc-dhcp-server']
+                 , Package['kea-dhcp4-server']
                  , Package['moreutils'] ],
       source  => 'puppet:///modules/bootserver_ddns/setup_dns';
   }
@@ -41,7 +41,7 @@ class bootserver_ddns {
           or title == 'bind9-utils'
           or title == 'dnsmasq'
           or title == 'ipcalc'
-          or title == 'isc-dhcp-server'
+          or title == 'kea-dhcp4-server'
           or title == 'moreutils'
           or title == 'puavo-core'
           or title == 'ruby-ipaddress' |>

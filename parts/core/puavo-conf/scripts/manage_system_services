@@ -117,11 +117,13 @@ set services {
       /etc/rc5.d/S01openbsd-inetd -> ../init.d/openbsd-inetd
     }}
 
-  { isc-dhcp-server {
-      /etc/rc2.d/S01isc-dhcp-server -> ../init.d/isc-dhcp-server
-      /etc/rc3.d/S01isc-dhcp-server -> ../init.d/isc-dhcp-server
-      /etc/rc4.d/S01isc-dhcp-server -> ../init.d/isc-dhcp-server
-      /etc/rc5.d/S01isc-dhcp-server -> ../init.d/isc-dhcp-server
+  { kea-dhcp4-server {
+      /etc/systemd/system/multi-user.target.wants/kea-dhcp4-server.service
+        -> /usr/lib/systemd/system/kea-dhcp4-server.service
+      /etc/rc2.d/S01kea-dhcp4-server -> ../init.d/kea-dhcp4-server
+      /etc/rc3.d/S01kea-dhcp4-server -> ../init.d/kea-dhcp4-server
+      /etc/rc4.d/S01kea-dhcp4-server -> ../init.d/kea-dhcp4-server
+      /etc/rc5.d/S01kea-dhcp4-server -> ../init.d/kea-dhcp4-server
     }}
 
   { krb5-kdc {
