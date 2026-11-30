@@ -3,7 +3,6 @@
 Encoding.default_internal = Encoding::UTF_8
 Encoding.default_external = Encoding::UTF_8
 
-require 'fileutils'
 require 'ipaddress'
 require 'json'
 require 'puavo/conf'
@@ -100,10 +99,6 @@ class Interface
 
     ranges
   end
-
-  def subnet
-    @ip.subnet(@ip.prefix.to_i).first.to_s
-  end
 end
 
 $exitstatus = 0
@@ -124,8 +119,7 @@ puavoconf.close
 all_interfaces = (%w(/etc/network/interfaces) + Dir.glob('/etc/network/interfaces.d/*')) \
                     .map { |path| IO.readlines(path) }.flatten \
                     .map { |line| a = line.split; (a[0] == 'iface') ? a[1] : nil } \
-                    .compact \
-                    .sort
+                    .compact
 
 network_interface_names_for_dhcpd \
   = all_interfaces.select do |iface|
@@ -178,7 +172,7 @@ option_def = [
 
 subnets = network_interfaces_for_dhcpd.each_with_index.map do |iface, index|
   {
-    'id'        => "#{ iface.ip.network }",
+    'id'        => iface.ip.network.u32,
     'subnet'    => "#{ iface.ip.network }/#{ iface.ip.prefix }",
     'interface' => iface.name,
     'pools'     => iface.dhcp_ranges.map do |first, last|
@@ -217,6 +211,28 @@ client_classes = [
     'test' => pxe_test,
   }
 ]
+
+unless ubnt_unifi_address.empty? then
+  client_classes << {
+    'name' => 'ubnt',
+    'test' => "substring(option[60].hex, 0, 4) == 'ubnt'",
+    'option-data' => [
+      {
+        'data' => 'ubnt',
+        'name' => 'vendor-class-identifier',
+      },
+      {
+        'always-send' => true,
+        'name'        => 'vendor-encapsulated-options',
+      },
+      {
+        'data'  => ubnt_unifi_address,
+        'name'  => 'unifi-address',
+        'space' => 'vendor-encapsulated-options-space',
+      },
+    ],
+  }
+end
 
 kea_config = {
   'Dhcp4' => {
