@@ -109,7 +109,8 @@ remove-build-deps:
 	$(_sudo) apt-get -y purge \
 	    $$(echo $(patsubst %,%-build-deps,$(_pkgs_image)) \
 		 | xargs -n 1 dpkg --status 2>/dev/null \
-		 | awk '$$1 == "Package:" { print $$2 }')
+		 | awk '$$1 == "Package:" { print $$2 }') \
+	    linux-build-deps
 
 $(_workdir):
 	mkdir -p $(_workdir)
