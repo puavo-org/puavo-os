@@ -1360,7 +1360,7 @@ case "${command}" in
     assert_args_count -eq 1 "$@"
     if ! unconfigure_pkg "$1"; then
       [ $? -eq "$SC_ERR_BUSY" ] && g_sc=${SC_ERR_BUSY}
-      log_error "failed to unconfigure package '${pkg_name}'"
+      log_error "failed to unconfigure package '$1'"
       exit 1
     fi
     ;;
