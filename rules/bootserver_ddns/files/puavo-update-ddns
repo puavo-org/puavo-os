@@ -3,7 +3,7 @@
 # Copyright 2013, 2026 Opinsys Oy
 #
 # Script to do dynamic DNS updates.  Both forward and reverse records are
-# updated.  Multiple servers can be updated simultaneously.
+# updated.
 #
 # Invoked by Kea's run-script hook.  Only leases4_committed is handled;
 # lease information is passed through environment variables.
@@ -11,15 +11,16 @@
 # CONFIGURATION
 #
 # The script uses defaults that work out-of-the-box when used on Puavo
-# LTSP bootservers and internal networks are in 10.0.0.0/8 range.
+# bootservers and internal networks are in 10.0.0.0/8 range.
 #
 # Configuration Defaults
 #
 # domain         is read from /etc/puavo/domain
-# reverse_domain 10.in-addr.arpa
-# servers        127.0.0.1:553
-# key_name       is read from /etc/dhcp/ddns-keys/nsupdate.key
 # key            is read from /etc/dhcp/ddns-keys/nsupdate.key
+# key_name       is read from /etc/dhcp/ddns-keys/nsupdate.key
+# port           553
+# reverse_domain 10.in-addr.arpa
+# server         127.0.0.1
 #
 # The /etc/puavo-conf/scripts/setup_dns script sets up
 # /etc/bind/named.conf.local and /etc/dhcp/ddns-keys/nsupdate.key at boot.
@@ -72,14 +73,21 @@ def lookup_hostname_by_mac(mac)
     return nil
   end
 
+  unless entries
+    Syslog.err("LDAP search failed for MAC #{ mac }: " \
+               "#{ ldap.get_operation_result.message }")
+    return nil
+  end
+
   entry = entries.first
   entry ? entry[:cn].first : nil
 end
 
 config = {
   'domain'         => $server_puavo_domain,
+  'port'           => 553,
   'reverse_domain' => '10.in-addr.arpa',
-  'servers'        => [ '127.0.0.1:553' ],
+  'server'         => '127.0.0.1',
 }
 
 tmp = File.read('/etc/dhcp/ddns-keys/nsupdate.key')
@@ -105,41 +113,32 @@ lease_count.times do |i|
 
   fqdn = "#{ hostname }.#{ subdomain }.#{ $server_puavo_domain }"
 
-  # Loop through all servers and update the A and reverse PTR records.
+  # Update the A and reverse PTR records on the server.
   # The records are first deleted and then added.
-  config['servers'].each do |url|
-    begin
-      port = 53
-      server = url
 
-      if /(.*):(\d+)/.match(url) then
-        server = $1
-        port = Integer($2)
-      end
+  begin
+    resolver = Dnsruby::Resolver.new({ :nameserver => config['server'] })
+    resolver.port = config['port']
+    resolver.tsig = config['key_name'], config['key']
 
-      resolver = Dnsruby::Resolver.new({ :nameserver => server })
-      resolver.port = (port)
-      resolver.tsig = config['key_name'], config['key']
+    update = Dnsruby::Update.new(config['domain'])
+    update.delete(fqdn, 'A')
+    update.add(fqdn, 'A', 60, ip)
 
-      update = Dnsruby::Update.new(config['domain'])
-      update.delete(fqdn, 'A')
-      update.add(fqdn, 'A', 60, ip)
+    update_reverse = Dnsruby::Update.new(config['reverse_domain'])
+    in_addr = "#{ ip.split('.').reverse.join('.') }.in-addr.arpa"
 
-      update_reverse = Dnsruby::Update.new(config['reverse_domain'])
-      in_addr = "#{ ip.split('.').reverse.join('.') }.in-addr.arpa"
+    update_reverse.delete(in_addr)
+    update_reverse.add(in_addr, 'PTR', 60, "#{ fqdn }.")
 
-      update_reverse.delete(in_addr)
-      update_reverse.add(in_addr, 'PTR', 60, "#{ fqdn }.")
+    resolver.send_message(update)
+    resolver.send_message(update_reverse)
 
-      resolver.send_message(update)
-      resolver.send_message(update_reverse)
-
-      Syslog.info("DDNS updated: #{ fqdn } -> #{ ip } (MAC #{ mac })")
-    rescue StandardError => e
-      Syslog.err("DDNS update failed for #{ fqdn } -> #{ ip }: #{ e.class }:" \
-                   + " #{ e.message }")
-      exitstatus = 1
-    end
+    Syslog.info("DDNS updated: #{ fqdn } -> #{ ip } (MAC #{ mac })")
+  rescue StandardError => e
+    Syslog.err("DDNS update failed for #{ fqdn } -> #{ ip }: #{ e.class }:" \
+                 + " #{ e.message }")
+    exitstatus = 1
   end
 end
 
