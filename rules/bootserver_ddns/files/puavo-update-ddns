@@ -36,7 +36,10 @@ subdomain = ENV.fetch('QUERY4_IFACE_NAME').sub(/\d+\z/, '')
 require 'dnsruby'
 require 'net/ldap'
 require 'openssl'
+require 'syslog'
 include Dnsruby
+
+Syslog.open('puavo-update-ddns', Syslog::LOG_PID, Syslog::LOG_DAEMON)
 
 $server_puavo_domain = File.read('/etc/puavo/domain').chomp
 
@@ -64,12 +67,8 @@ def lookup_hostname_by_mac(mac)
     entries = ldap.search(base: "ou=Hosts,#{ base }",
                           filter: filter,
                           attributes: ['cn'])
-    unless entries then
-      warn("LDAP search failed: #{ ldap.get_operation_result.message }")
-      return nil
-    end
   rescue Net::LDAP::Error, SystemCallError => e
-    warn("LDAP connection failed: #{ e.message }")
+    Syslog.err("LDAP error when looking for MAC #{ mac }: #{ e.message }")
     return nil
   end
 
@@ -100,7 +99,7 @@ lease_count.times do |i|
 
   hostname = lookup_hostname_by_mac(mac)
   unless hostname then
-    puts("No name for mac #{ mac }")
+    Syslog.info("No hostname in LDAP for MAC #{ mac } (#{ ip })")
     next
   end
 
@@ -134,11 +133,16 @@ lease_count.times do |i|
 
       resolver.send_message(update)
       resolver.send_message(update_reverse)
+
+      Syslog.info("DDNS updated: #{ fqdn } -> #{ ip } (MAC #{ mac })")
     rescue StandardError => e
-      warn("Update to url '#{ url }' failed: #{ e.message }")
+      Syslog.err("DDNS update failed for #{ fqdn } -> #{ ip }: #{ e.class }:" \
+                   + " #{ e.message }")
       exitstatus = 1
     end
   end
 end
+
+Syslog.close()
 
 exit(exitstatus)
