@@ -64,20 +64,13 @@ def lookup_hostname_by_mac(mac)
 
   filter = Net::LDAP::Filter.equals('macAddress', mac)
 
-  begin
-    entries = ldap.search(base: "ou=Hosts,#{ base }",
-                          filter: filter,
-                          attributes: ['cn'])
-  rescue Net::LDAP::Error, SystemCallError => e
-    Syslog.err("LDAP error when looking for MAC #{ mac }: #{ e.message }")
-    return nil
-  end
+  entries = ldap.search(base: "ou=Hosts,#{ base }",
+                        filter: filter,
+                        attributes: ['cn'])
 
-  unless entries
-    Syslog.err("LDAP search failed for MAC #{ mac }: " \
-               "#{ ldap.get_operation_result.message }")
-    return nil
-  end
+  raise "LDAP search failed for MAC #{ mac }: " \
+          "#{ ldap.get_operation_result.message }" \
+    unless entries
 
   entry = entries.first
   entry ? entry[:cn].first : nil
@@ -105,9 +98,16 @@ lease_count.times do |i|
   mac    = ENV.fetch("#{ prefix }HWADDR")
   ip     = ENV.fetch("#{ prefix }ADDRESS")
 
-  hostname = lookup_hostname_by_mac(mac)
-  unless hostname then
-    Syslog.info("No hostname in LDAP for MAC #{ mac } (#{ ip })")
+  begin
+    hostname = lookup_hostname_by_mac(mac)
+    unless hostname then
+      Syslog.info("No hostname in LDAP for MAC #{ mac } (#{ ip })")
+      next
+    end
+  rescue StandardError => e
+    Syslog.err("LDAP lookup failed for MAC #{ mac } (#{ ip }): " \
+               "#{ e.class }: #{ e.message }")
+    exitstatus = 1
     next
   end
 
