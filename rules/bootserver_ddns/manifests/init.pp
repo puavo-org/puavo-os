@@ -3,6 +3,9 @@ class bootserver_ddns {
   include ::puavo_conf
 
   file {
+    '/etc/apparmor.d/local/usr.sbin.kea-dhcp4':
+      source => 'puppet:///modules/bootserver_ddns/apparmor-usr.sbin.kea-dhcp4';
+
     '/etc/bind/named.conf.options':
       group   => 'bind',
       require => Package['bind9'],
