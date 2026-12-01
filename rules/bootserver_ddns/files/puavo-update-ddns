@@ -2,9 +2,11 @@
 #
 # Copyright 2013, 2026 Opinsys Oy
 #
-# Script to do dynamic DNS updates. Both forward and reverse records are
-# updated. Multiple servers can be updated simultaneously.
+# Script to do dynamic DNS updates.  Both forward and reverse records are
+# updated.  Multiple servers can be updated simultaneously.
 #
+# Invoked by Kea's run-script hook.  Only leases4_committed is handled;
+# lease information is passed through environment variables.
 #
 # CONFIGURATION
 #
@@ -21,6 +23,15 @@
 #
 # The /etc/puavo-conf/scripts/setup_dns script sets up
 # /etc/bind/named.conf.local and /etc/dhcp/ddns-keys/nsupdate.key at boot.
+
+exit 0 unless ARGV.first == 'leases4_committed'
+
+lease_count = Integer( ENV.fetch('LEASES4_SIZE') )
+exit(0) unless lease_count > 0
+
+# Mirrors Interface#name_no_number in setup_dhcpd.  This is correct for
+# directly connected subnets (not for DHCP traffic received via a relay).
+subdomain = ENV.fetch('QUERY4_IFACE_NAME').sub(/\d+\z/, '')
 
 require 'dnsruby'
 require 'net/ldap'
@@ -66,12 +77,10 @@ def lookup_hostname_by_mac(mac)
   entry ? entry[:cn].first : nil
 end
 
-type, mac, ip, subdomain = *ARGV
-
 config = {
-  'domain'          => $server_puavo_domain,
-  'reverse_domain'  => '10.in-addr.arpa',
-  'servers'         => [ '127.0.0.1:553' ],
+  'domain'         => $server_puavo_domain,
+  'reverse_domain' => '10.in-addr.arpa',
+  'servers'        => [ '127.0.0.1:553' ],
 }
 
 tmp = File.read('/etc/dhcp/ddns-keys/nsupdate.key')
@@ -82,63 +91,53 @@ if /secret "(.*?)"/.match(tmp) then
   config['key'] = $1
 end
 
-if type.eql?('mac') then
-  mac = mac.split(':').map {|x|
-    if x.length == 1
-      "0#{x}"
-    else
-      x
-    end
-  }.join(':')
-
-  hostname = lookup_hostname_by_mac(mac)
-
-  if !hostname then
-    puts("No name for mac #{ mac }")
-    exit 0
-  end
-elsif type.eql?('hostname') then
-  hostname = mac
-else
-  raise("type should be either 'hostname' or 'mac'")
-end
-
-fqdn = "#{ hostname }.#{ subdomain }.#{ $server_puavo_domain }"
-
-# Loop through all servers and update the A and reverse PTR records.
-# The records are first deleted and then added.
-
 exitstatus = 0
 
-config['servers'].each do |url|
-  begin
-    port = 53
-    server = url
+lease_count.times do |i|
+  prefix = "LEASES4_AT#{ i }_"
+  mac    = ENV.fetch("#{ prefix }HWADDR")
+  ip     = ENV.fetch("#{ prefix }ADDRESS")
 
-    if /(.*):(\d+)/.match(url) then
-      server = $1
-      port = Integer($2)
+  hostname = lookup_hostname_by_mac(mac)
+  unless hostname then
+    puts("No name for mac #{ mac }")
+    next
+  end
+
+  fqdn = "#{ hostname }.#{ subdomain }.#{ $server_puavo_domain }"
+
+  # Loop through all servers and update the A and reverse PTR records.
+  # The records are first deleted and then added.
+  config['servers'].each do |url|
+    begin
+      port = 53
+      server = url
+
+      if /(.*):(\d+)/.match(url) then
+        server = $1
+        port = Integer($2)
+      end
+
+      resolver = Dnsruby::Resolver.new({ :nameserver => server })
+      resolver.port = (port)
+      resolver.tsig = config['key_name'], config['key']
+
+      update = Dnsruby::Update.new(config['domain'])
+      update.delete(fqdn, 'A')
+      update.add(fqdn, 'A', 60, ip)
+
+      update_reverse = Dnsruby::Update.new(config['reverse_domain'])
+      in_addr = "#{ ip.split('.').reverse.join('.') }.in-addr.arpa"
+
+      update_reverse.delete(in_addr)
+      update_reverse.add(in_addr, 'PTR', 60, "#{ fqdn }.")
+
+      resolver.send_message(update)
+      resolver.send_message(update_reverse)
+    rescue StandardError => e
+      warn("Update to url '#{ url }' failed: #{ e.message }")
+      exitstatus = 1
     end
-
-    resolver = Dnsruby::Resolver.new({ :nameserver => server })
-    resolver.port = (port)
-    resolver.tsig = config['key_name'], config['key']
-
-    update = Dnsruby::Update.new(config['domain'])
-    update.delete(fqdn, 'A')
-    update.add(fqdn, 'A', 60, ip)
-
-    update_reverse = Dnsruby::Update.new(config['reverse_domain'])
-    in_addr = "#{ ip.split('.').reverse.join('.') }.in-addr.arpa"
-
-    update_reverse.delete(in_addr)
-    update_reverse.add(in_addr, 'PTR', 60, "#{ fqdn }.")
-
-    resolver.send_message(update)
-    resolver.send_message(update_reverse)
-  rescue StandardError => e
-    warn("Update to url '#{ url }' failed: #{ e.message }")
-    exitstatus = 1
   end
 end
 
