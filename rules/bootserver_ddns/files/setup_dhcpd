@@ -3,6 +3,7 @@
 Encoding.default_internal = Encoding::UTF_8
 Encoding.default_external = Encoding::UTF_8
 
+require 'fileutils'
 require 'ipaddress'
 require 'json'
 require 'puavo/conf'
@@ -12,6 +13,24 @@ def writeconfig(kea_config)
   kea_config_json = JSON.pretty_generate(kea_config) + "\n"
   File.open("#{ config_path }.tmp", 'w') { |f| f.write(kea_config_json) }
   File.rename("#{ config_path }.tmp", config_path)
+end
+
+def write_systemd_overrides(interface_names)
+  override_dir = '/etc/systemd/system/kea-dhcp4-server.service.d'
+  FileUtils.mkdir_p(override_dir)
+
+  path = "#{ override_dir }/override.conf"
+
+  File.open("#{ path }.tmp", 'w') do |f|
+    f.puts('[Unit]')
+    interface_names.uniq.each do |iface|
+      device = "sys-subsystem-net-devices-#{ iface }.device"
+      f.puts("Requires=#{ device }")
+      f.puts("After=#{ device }")
+    end
+  end
+
+  File.rename("#{ path }.tmp", path)
 end
 
 class Interface
@@ -138,6 +157,8 @@ network_interfaces_for_dhcpd = network_interface_names_for_dhcpd.map do |iface|
                                  end
                                end.compact
 
+write_systemd_overrides(network_interface_names_for_dhcpd)
+
 if network_interfaces_for_dhcpd.empty? then
   kea_config = {
     'Dhcp4' => {
@@ -205,6 +226,9 @@ kea_config = {
     'hooks-libraries'   => hooks_libraries,
     'interfaces-config' => {
       'interfaces' => network_interfaces_for_dhcpd.map(&:name),
+      'service-sockets-max-retries'     => 12,
+      'service-sockets-require-all'     => true,
+      'service-sockets-retry-wait-time' => 5000,
     },
     'lease-database' => {
       'persist' => true,
