@@ -1,16 +1,1 @@
-# Puavo DDNS updater
-/etc/puavo/domain r,
-/etc/puavo/hostname r,
-/etc/puavo/ldap/base r,
-/etc/puavo/ldap/dn r,
-/etc/puavo/ldap/password r,
-/etc/puavo-conf/rootca.pem r,
-/etc/dhcp/ddns-keys/nsupdate.key r,
-
-/usr/local/lib/puavo-update-ddns rix,
-
-# RubyGems
-/usr/share/rubygems-integration/{3.3.0,all}/** r,
-
-# Process audit login UID
-owner /proc/[0-9]*/loginuid r,
+/usr/local/lib/puavo-update-ddns Px,

@@ -4,7 +4,12 @@ class bootserver_ddns {
 
   file {
     '/etc/apparmor.d/local/usr.sbin.kea-dhcp4':
-      source => 'puppet:///modules/bootserver_ddns/apparmor-usr.sbin.kea-dhcp4';
+      require => Package['kea-dhcp4-server'],
+      source  => 'puppet:///modules/bootserver_ddns/apparmor-usr.sbin.kea-dhcp4';
+
+    '/etc/apparmor.d/usr.local.lib.puavo-update-ddns':
+      require => Package['kea-dhcp4-server'],
+      source  => 'puppet:///modules/bootserver_ddns/apparmor-usr.local.lib.puavo-update-ddns';
 
     '/etc/bind/named.conf.options':
       group   => 'bind',

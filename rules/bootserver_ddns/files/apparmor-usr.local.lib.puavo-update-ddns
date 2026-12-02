@@ -1,0 +1,31 @@
+abi <abi/3.0>,
+include <tunables/global>
+
+profile puavo-update-ddns /usr/local/lib/puavo-update-ddns {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/openssl>
+
+  # DNS update credentials
+  /etc/dhcp/ddns-keys/nsupdate.key r,
+
+  # Kea configuration, used for subnet lookup
+  # when processing lease expirations
+  /etc/kea/kea-dhcp4.conf r,
+
+  # Ruby interpreter and libraries
+  /usr/local/lib/puavo-update-ddns r,
+  /usr/bin/ruby{,3.3} rix,
+  /usr/lib/ruby/** r,
+  /usr/share/rubygems-integration/** r,
+
+  owner /proc/[0-9]*/loginuid r,
+
+  # Puavo configuration and LDAP credentials
+  /etc/puavo-conf/rootca.pem r,
+  /etc/puavo/domain r,
+  /etc/puavo/hostname r,
+  /etc/puavo/ldap/base r,
+  /etc/puavo/ldap/dn r,
+  /etc/puavo/ldap/password r,
+}
