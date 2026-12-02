@@ -1,0 +1,72 @@
+#!/usr/bin/ruby
+#
+# Kea run-script hook adapter for puavo-update-ddns.
+#
+# Reads Kea environment variables and invokes the Puavo DDNS updater
+# as the puavo user, passing only action, MAC, IP and subdomain arguments.
+
+event = ARGV.first
+exit 0 unless %w(leases4_committed lease4_expire).include?(event)
+
+require 'json'
+require 'syslog'
+
+def subnet_subdomains
+  subnets = JSON.parse(File.read('/etc/kea/kea-dhcp4.conf'))
+                .fetch('Dhcp4').fetch('subnet4')
+
+  subnets.each_with_object({}) do |subnet, result|
+    result[ Integer(subnet.fetch('id')) ] =
+      subnet.fetch('interface').sub(/\d+\z/, '')
+  end
+end
+
+def lease_updates(event, subdomains)
+  if event == 'lease4_expire' then
+    [
+      [
+        'expire',
+        ENV.fetch('LEASE4_HWADDR'),
+        ENV.fetch('LEASE4_ADDRESS'),
+        subdomains.fetch( Integer(ENV.fetch('LEASE4_SUBNET_ID')) )
+      ]
+    ]
+  else
+    Integer( ENV.fetch('LEASES4_SIZE') ).times.map do |i|
+      prefix = "LEASES4_AT#{ i }_"
+      [
+        'add',
+        ENV.fetch("#{ prefix }HWADDR"),
+        ENV.fetch("#{ prefix }ADDRESS"),
+        subdomains.fetch( Integer( ENV.fetch("#{ prefix }SUBNET_ID") ) )
+      ]
+    end
+  end
+end
+
+Syslog.open('puavo-kea-update-ddns', Syslog::LOG_PID, Syslog::LOG_DAEMON)
+
+begin
+  updates = lease_updates(event, subnet_subdomains)
+rescue StandardError => e
+  Syslog.err("Cannot read Kea lease information: #{ e.class }: #{ e.message }")
+  exit 1
+end
+
+exitstatus = 0
+
+updates.each do |action, mac, ip, subdomain|
+  success = system('/usr/bin/sudo', '-n', '-u', 'puavo', '-g', 'puavo', '--',
+                   '/usr/local/lib/puavo-update-ddns',
+                   action, mac, ip, subdomain, close_others: true)
+  unless success then
+    status = $?.exitstatus if $?
+    Syslog.err("DDNS #{ action } failed for #{ mac } (#{ ip }): " \
+               "sudo exit status #{ status || 'unavailable' }")
+    exitstatus = 1
+  end
+end
+
+Syslog.close()
+
+exit(exitstatus)

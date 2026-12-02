@@ -155,7 +155,7 @@ hooks_libraries = [
   {
     'library' => '/usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_run_script.so',
     'parameters' => {
-      'name' => '/usr/local/lib/puavo-update-ddns',
+      'name' => '/usr/local/lib/puavo-kea-update-ddns',
       'sync' => false,
     }
   }
