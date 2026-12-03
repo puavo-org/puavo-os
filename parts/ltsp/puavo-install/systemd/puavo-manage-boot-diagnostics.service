@@ -1,9 +1,10 @@
 [Unit]
-Description=Save boot diagnostics to the EFI partition
+Description=Save boot diagnostics and sync the recovery bundle variable
 
 [Service]
 Type=oneshot
-# Only an encrypted installation has booted through an unlock.
+# Only an encrypted installation has booted through an unlock and has a
+# recovery bundle.
 ExecCondition=/bin/sh -c '/usr/lib/puavo-ltsp-install/is-encrypted-install \
   /images | grep -qx true'
 ExecStart=/usr/lib/puavo-ltsp-install/puavo-manage-boot-diagnostics
