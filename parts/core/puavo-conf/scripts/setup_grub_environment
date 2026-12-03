@@ -2,10 +2,13 @@
 
 set -eu
 
+hosttype=''
 images_dir=/images
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --hosttype)
+      hosttype="$2"; shift 2 ;;
     --images-dir)
       images_dir="$2"; shift 2 ;;
     *)
@@ -233,7 +236,8 @@ update_boot_device_environments() {
   # Use the UKI installation scripts to update the configuration files on
   # the EFI partitions, such as the selected kernel version.
   CONFIGURATION_ONLY=1 \
-    puavo-install-and-update-uki-images --images-dir "$images_dir"
+    puavo-install-and-update-uki-images --images-dir "$images_dir" \
+      ${hosttype:+--hosttype "$hosttype"}
 }
 
 status=0
