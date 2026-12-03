@@ -10,7 +10,8 @@
 # and only the newest of those are kept. With a name, the save replaces the
 # one of that name. --kernel-log includes the kernel log. Without a
 # mountpoint, the EFI partition of the boot disk is mounted for the time of
-# the save.
+# the save, and the recovery bundle variable is also written from the copy
+# on the partition when the variable is missing or differs.
 #
 # Runs in the initramfs too, so switches are short where busybox has no
 # long ones.
@@ -51,8 +52,8 @@ fi
 
 efi_mountpoint=${1:-}
 
-# Installed next to this script.
-collector="$(dirname "$0")/puavo-collect-boot-diagnostics"
+# The collector is installed next to this script.
+script_directory=$(dirname "$0")
 
 # The largest save written, in bytes.
 MAX_SIZE=$((2 * 1024 * 1024))
@@ -63,6 +64,19 @@ DIAGNOSTICS_DIRECTORY=EFI/puavo/diagnostics
 SUCCESS_DIRECTORY=EFI/puavo/diagnostics/success
 
 EFI_PARTITION_TYPE=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+
+PUAVO_VENDOR_GUID='7cb44677-9bb9-4504-bb8f-923def5fa3b1'
+RECOVERY_BUNDLE_VARIABLE='PuavoRecoveryBundle'
+RECOVERY_BUNDLE_PATH=EFI/puavo/recovery.json
+
+EFI_VARIABLE_NON_VOLATILE=1
+EFI_VARIABLE_BOOTSERVICE_ACCESS=2
+EFI_VARIABLE_RUNTIME_ACCESS=4
+RECOVERY_BUNDLE_ATTRIBUTES=$((EFI_VARIABLE_NON_VOLATILE \
+  | EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS))
+
+# A variable file starts with the attributes of the variable.
+EFI_VARIABLE_ATTRIBUTES_SIZE=4
 
 report=$(mktemp /tmp/diagnostics.XXXXXX)
 own_mountpoint=''
@@ -104,6 +118,26 @@ mount_efi_partition() {
   efi_mountpoint=$own_mountpoint
 }
 
+# Writes the recovery bundle variable from its copy on the EFI partition when
+# the variable is missing or differs, as after a move to a new mainboard.
+sync_recovery_bundle() {
+  copy="${efi_mountpoint}/${RECOVERY_BUNDLE_PATH}"
+  variable="/sys/firmware/efi/efivars/${RECOVERY_BUNDLE_VARIABLE}-${PUAVO_VENDOR_GUID}"
+
+  if [ ! -e "$copy" ]; then
+    return 0
+  fi
+
+  if tail --bytes=+$((EFI_VARIABLE_ATTRIBUTES_SIZE + 1)) "$variable" \
+       2>/dev/null | cmp --silent "$copy" -; then
+    return 0
+  fi
+
+  echo 'writing the recovery bundle variable from the copy on the EFI partition'
+  efivar --name "${PUAVO_VENDOR_GUID}-${RECOVERY_BUNDLE_VARIABLE}" --write \
+    --attributes "$RECOVERY_BUNDLE_ATTRIBUTES" --datafile "$copy"
+}
+
 # Removes all but the newest saves. Saves are named by their UTC time, so
 # the names sort by age.
 remove_old_saves() {
@@ -114,8 +148,11 @@ remove_old_saves() {
     done
 }
 
+sync_status=0
+
 if [ -z "$efi_mountpoint" ]; then
   mount_efi_partition || exit 1
+  sync_recovery_bundle || sync_status=1
 fi
 
 if [ -n "$name" ]; then
@@ -134,7 +171,7 @@ fi
 
 # Generated in memory first, so a failed write to the EFI partition never
 # replaces a previous save.
-if ! "$collector" "$@" > "$report"; then
+if ! "$script_directory"/puavo-collect-boot-diagnostics "$@" > "$report"; then
   echo 'error: collecting the diagnostics failed, nothing written' >&2
   exit 1
 fi
@@ -157,3 +194,5 @@ mv --force "${directory}/${name}.tmp" "${directory}/${name}" || exit 1
 if [ "$rotation" = yes ]; then
   remove_old_saves "$directory"
 fi
+
+exit "$sync_status"

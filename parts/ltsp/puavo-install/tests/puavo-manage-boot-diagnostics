@@ -8,7 +8,6 @@
 set -u
 
 library="$(cd "$(dirname "$0")/../lib" && pwd)"
-manager="${library}/puavo-manage-boot-diagnostics"
 
 MAX_SIZE=$((2 * 1024 * 1024))
 
@@ -45,7 +44,7 @@ set_up() {
   saves="${diagnostics}/success"
 
   mkdir --parents "$programs" "$saves"
-  ln --symbolic "$manager" "${programs}/puavo-manage-boot-diagnostics"
+  ln --symbolic "${library}/puavo-manage-boot-diagnostics" "$programs"
   mock_collector "echo \"collected with \$*\""
 }
 

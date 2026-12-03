@@ -1,5 +1,5 @@
 [Unit]
-Description=Save boot diagnostics once the boot has settled
+Description=Save diagnostics and sync the recovery bundle after boot
 
 [Timer]
 OnBootSec=2min
