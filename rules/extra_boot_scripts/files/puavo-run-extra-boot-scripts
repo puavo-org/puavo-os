@@ -140,7 +140,7 @@ delete_removed_ebs_files() {
     ebs_filename=$(basename "$ebs_filepath")
     if ! echo "$all_possible_ebs_names" | grep -Fqx "$ebs_filename"; then
       if is_test_ebs "$ebs_filename"; then continue; fi
-      rm -f "$ebs_filename"
+      rm -f "$ebs_filepath"
     fi
   done
 }
