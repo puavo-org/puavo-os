@@ -32,20 +32,24 @@ remove_immutability() {
 [ -f "$kek_auth" ] || panic "kek.auth not found"
 [ -f "$pk_auth" ]  || panic "pk.auth not found"
 
-echo "enrolling Secure Boot keys..."
+echo "enrolling Secure Boot keys from ${keys_directory}..."
 
 # Remove immutability from Secure Boot variables to allow writing.
 # They become immutable after each write.
 remove_immutability /sys/firmware/efi/efivars/db-*  \
                     /sys/firmware/efi/efivars/KEK-* \
-                    /sys/firmware/efi/efivars/PK-*
+                    /sys/firmware/efi/efivars/PK-* \
+  || panic "failed to make the Secure Boot variables writable"
 
 # No dbx is enrolled due to limited firmware variable storage.
 # Setup Mode is reached by clearing the keys, which leaves it empty.
-efi-updatevar -f "$db_auth" db || panic "failed to enroll db"
-efi-updatevar -f "$kek_auth" KEK || panic "failed to enroll KEK"
+echo "writing db from ${db_auth}"
+efi-updatevar -f "$db_auth" db || panic "failed to enroll db from ${db_auth}"
+echo "writing KEK from ${kek_auth}"
+efi-updatevar -f "$kek_auth" KEK || panic "failed to enroll KEK from ${kek_auth}"
 # Writing PK exits Setup Mode and activates Secure Boot
-efi-updatevar -f "$pk_auth" PK || panic "failed to enroll PK"
+echo "writing PK from ${pk_auth}"
+efi-updatevar -f "$pk_auth" PK || panic "failed to enroll PK from ${pk_auth}"
 
 echo "Secure Boot configured successfully"
 exit 0

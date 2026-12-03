@@ -151,14 +151,14 @@ class LuksPartitionHandler
       command += [ "/dev/#{ @partition }" ]
 
       ok = system(*command)
-      ok or raise 'Failed to enroll LUKS encryption device'
+      ok or raise "Failed to enroll LUKS encryption device /dev/#{ @partition }"
     end
   end
 
   def setup(predefined_control_key=nil)
     control_key = predefined_control_key || self.generate_control_key()
 
-    puts 'Creating LUKS partition...'
+    puts "Creating LUKS partition on /dev/#{ @partition }..."
     IO.popen([ 'cryptsetup', 'luksFormat',
                *LUKS_FORMAT_OPTIONS,
                "--key-file=-",
@@ -168,10 +168,10 @@ class LuksPartitionHandler
 
     exit_status = $?
     unless exit_status.success?
-      raise 'Failed to format LUKS encryption device'
+      raise "Failed to format LUKS encryption device /dev/#{ @partition }"
     end
 
-    puts 'Opening the LUKS partition for installing the system...'
+    puts "Opening the LUKS partition /dev/#{ @partition } as #{ encryption_device() }..."
     IO.popen([ 'cryptsetup', 'luksOpen',
                "/dev/#{ @partition }",
                @encryption_device_name ], 'w') do |f|
@@ -180,11 +180,11 @@ class LuksPartitionHandler
 
     exit_status = $?
     unless exit_status.success?
-      raise 'Failed to open the created LUKS encryption device'
+      raise "Failed to open the created LUKS encryption device /dev/#{ @partition }"
     end
 
     if @policy
-      puts 'Enrolling the LUKS partition for TPM based unlocking...'
+      puts "Enrolling /dev/#{ @partition } for TPM based unlocking: #{ @policy.arguments.join(' ') }..."
       self.enroll(control_key)
     end
 
@@ -193,6 +193,8 @@ class LuksPartitionHandler
 
   def add_key(control_key, new_key)
     return if new_key.nil? || new_key.empty?
+
+    puts "Adding a key to /dev/#{ @partition }..."
 
     Tempfile.create('puavo-luks-control-key-') do |control_key_file|
       control_key_file.write(control_key)
@@ -236,6 +238,8 @@ class BootVaultBuilder
   end
 
   def build(device_keys_temporary_directory)
+    puts "Building the boot vault for #{ @efi_disks.map { |disk| "/dev/#{ disk }" }.join(', ') }..."
+
     Dir.mktmpdir('puavo-boot-vault-build-') do |build_directory|
       image_path = create_image(build_directory)
       setup_luks_container(image_path, device_keys_temporary_directory)
@@ -254,7 +258,8 @@ class BootVaultBuilder
 
   def setup_luks_container(image_path, device_keys_temporary_directory)
     loop_device = IO.popen([ 'losetup', '--find', '--show', image_path ]).read.strip
-    raise "Failed to allocate loop device" if loop_device.empty?
+    raise "Failed to allocate loop device for #{ image_path }" if loop_device.empty?
+    puts "Boot vault image #{ image_path } is on #{ loop_device }"
     begin
       handler = LuksPartitionHandler.new(
         File.basename(loop_device),
@@ -282,6 +287,7 @@ class BootVaultBuilder
           File.write(version_property, VERSION.to_s)
 
           # Copy all device keys (Secure Boot keys, TPM keys, etc.) into the vault
+          puts "Copying the device keys from #{ device_keys_temporary_directory } into the boot vault..."
           copy_device_keys(mountpoint, device_keys_temporary_directory)
         ensure
           run('umount', mountpoint)
@@ -300,6 +306,8 @@ class BootVaultBuilder
         GPT_PARTTYPE_EFI,
         try_count: 30
       )
+      puts "Copying the boot vault to EFI/puavo/#{ @image_name } on /dev/#{ efi_partition }..."
+
       Dir.mktmpdir('puavo-efi-mount-') do |mountpoint|
         mounted = false
         begin
@@ -844,6 +852,7 @@ module DiskHandler
     # Copy only Secure Boot key files from temporary directory into
     # the installation. TPM keys remain only in the boot vault.
     final_addons_directory = '/images/boot/addons'
+    puts "Copying the Secure Boot keys into #{ final_addons_directory }..."
     FileUtils.mkdir_p(final_addons_directory)
 
     # Temporary keys are shredded after the install. On btrfs, shred

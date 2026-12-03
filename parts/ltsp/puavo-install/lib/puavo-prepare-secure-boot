@@ -14,6 +14,7 @@ show_setup_mode_instructions() {
 }
 
 require_setup_mode() {
+  echo "checking that the firmware is in Setup Mode"
   if ! efi-readvar -v PK 2>&1 | grep -q "no entries"; then
     show_setup_mode_instructions
     panic "system is not in Setup Mode."

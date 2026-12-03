@@ -48,14 +48,20 @@ scratch=$(mktemp -d)
 cleanup() { rm -rf "$scratch"; }
 trap cleanup EXIT INT TERM
 
+echo "building ${db_auth} from ${db_pem} and ${image_db_esl}, dated ${signed_at}"
+
 db_esl="${scratch}/db.esl"
-cert-to-efi-sig-list -g "$guid" "$db_pem" "$db_esl"
-cat "$image_db_esl" >> "$db_esl"
+cert-to-efi-sig-list -g "$guid" "$db_pem" "$db_esl" \
+  || panic "failed to build the signature list of ${db_pem}"
+cat "$image_db_esl" >> "$db_esl" \
+  || panic "failed to append ${image_db_esl} to the device db"
 
 sign-efi-sig-list -t "$signed_at" -k "$kek_private_key" -c "$kek_pem" \
-  db "$db_esl" "${db_auth}.tmp"
-mv "${db_auth}.tmp" "$db_auth"
+  db "$db_esl" "${db_auth}.tmp" \
+  || panic "failed to sign the device db with ${kek_pem}"
+mv "${db_auth}.tmp" "$db_auth" || panic "failed to write ${db_auth}"
 
 # The enrolled database, read by the boot trust manager to detect a newer one.
 printf '{"digest":"%s","built":%s}\n' \
-  "$(sha256sum "$image_db_esl" | cut -d' ' -f1)" "$built" > "$db_enrolled"
+  "$(sha256sum "$image_db_esl" | cut -d' ' -f1)" "$built" > "$db_enrolled" \
+  || panic "failed to write ${db_enrolled}"
