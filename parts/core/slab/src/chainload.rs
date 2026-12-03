@@ -2,10 +2,11 @@
 //! version checked against the revocation list, then the exact bytes that were
 //! checked are loaded and started.
 
+use crate::debug;
 use crate::pe;
 use crate::revocations::{self, VERSION_SECTION_NAME};
 use alloc::format;
-use alloc::string::ToString;
+use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use core::ptr;
 use uefi::boot::{
@@ -56,9 +57,14 @@ fn read_from_partition() -> Option<BootableImage> {
     let mut file_system = FileSystem::new(file_system);
 
     if let Some(path) = path_from_load_options() {
-        if let Ok(image) = file_system.read(Path::new(&path)) {
-            debug!("read next stage {path} specified by the load options");
-            return Some(BootableImage { image, path });
+        match file_system.read(Path::new(&path)) {
+            Ok(image) => {
+                debug!("read next stage {path} specified by the load options");
+                return Some(BootableImage { image, path });
+            }
+            Err(error) => debug!(
+                "failed to read next stage {path} specified by the load options, reading the default: {error:?}"
+            ),
         }
     }
 
@@ -74,16 +80,40 @@ fn path_from_load_options() -> Option<CString16> {
         boot::open_protocol_exclusive::<LoadedImage>(boot::image_handle())
             .ok()?;
 
+    let Some(options) = loaded_image.load_options_as_bytes() else {
+        debug!("no load options");
+        return None;
+    };
+    debug!("load options: {}", debug::hex(options));
+
+    // The name ends at the first null. Firmware may append data of its own
+    // after it, and a boot entry may store the name without a null.
+    let options: Vec<u16> = options
+        .chunks_exact(size_of::<u16>())
+        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .take_while(|unit| *unit != 0)
+        .collect();
+    let Ok(options) = String::from_utf16(&options) else {
+        debug!("load options are not valid UTF-16 text");
+        return None;
+    };
+
     // The load options may give the name with a leading separator.
-    let options = loaded_image.load_options_as_cstr16().ok()?.to_string();
     let name = options.strip_prefix('\\').unwrap_or(&options);
 
     // The directory this image was loaded from.
+    let Some(image_path) = loaded_image.file_path() else {
+        debug!("firmware does not provide a path for the current image");
+        return None;
+    };
     let file_path_node: &FilePathNode =
-        loaded_image.file_path()?.node_iter().last()?.try_into().ok()?;
+        image_path.node_iter().last()?.try_into().ok()?;
     let image_path =
         CString16::try_from(&file_path_node.path_name()).ok()?.to_string();
-    let (directory, _) = image_path.rsplit_once('\\')?;
+    let Some((directory, _)) = image_path.rsplit_once('\\') else {
+        debug!("image path {image_path} does not contain a directory");
+        return None;
+    };
 
     CString16::try_from(format!("{directory}\\{name}").as_str()).ok()
 }
