@@ -1124,7 +1124,8 @@ update_image_labels_for_grub() {
   # This setup_grub_environment script updates the
   # "puavo_grub_puavo_os_default_image" and "puavo_grub_puavo_os_backup_image"
   # Grub environment variables to match the above default/backup images.
-  /etc/puavo-conf/scripts/setup_grub_environment --images-dir "$images_dir"
+  /etc/puavo-conf/scripts/setup_grub_environment --images-dir "$images_dir" \
+    ${hosttype:+--hosttype "$hosttype"}
 }
 
 update_stats_with_progress() {
