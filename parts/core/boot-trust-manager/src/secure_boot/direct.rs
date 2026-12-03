@@ -6,24 +6,42 @@ use std::path::Path;
 use log::info;
 
 use crate::{
-    devices::boot_vault::BootVaultResources, error::PuavoError,
-    secure_boot::update::SecureBootDatabaseUpdate, system::secure_boot,
+    devices::boot_vault::BootVaultResources,
+    error::PuavoError,
+    secure_boot::update::SecureBootDatabaseUpdate,
+    system::{power, secure_boot},
 };
 
 /// Writes every database in the image directory that the key directory has
 /// not recorded as enrolled, db before dbx, and records each one written.
 /// The key directory has the layout of a boot vault. Pending contents go to
-/// the pending directory. Returns the number of variables written.
+/// the pending directory. Writes nothing on a low battery. Returns the number
+/// of variables written.
 pub fn update(
+    databases: &Path,
+    keys: &Path,
+    pending: &Path,
+) -> Result<usize, PuavoError> {
+    // Power loss during a write could leave the machine unable to boot.
+    if power::is_battery_low() {
+        info!(
+            "Battery below {}%, Secure Boot databases not written",
+            power::LOW_BATTERY_PERCENT,
+        );
+        return Ok(0);
+    }
+
+    write_databases(databases, keys, pending)
+}
+
+/// Writes the databases without checking the battery.
+fn write_databases(
     databases: &Path,
     keys: &Path,
     pending: &Path,
 ) -> Result<usize, PuavoError> {
     let resources = BootVaultResources::new(keys);
     let mut written = 0;
-
-    // TODO(battery-check): Skip the update on a low battery, as the initrd
-    // update does on trixie-boot-trust-manager-battery-check, once merged.
 
     for update in SecureBootDatabaseUpdate::read_all(databases)? {
         let name = update.variable().name();
@@ -77,7 +95,7 @@ mod tests {
         let (keys, resources) = vault();
 
         let written =
-            update(image.path(), keys.path(), runtime.path()).unwrap();
+            write_databases(image.path(), keys.path(), runtime.path()).unwrap();
 
         assert_eq!(written, 2);
 
@@ -109,7 +127,7 @@ mod tests {
         resources.set_enrolled_database("db", &shipped.enrolled()).unwrap();
 
         let written =
-            update(image.path(), keys.path(), runtime.path()).unwrap();
+            write_databases(image.path(), keys.path(), runtime.path()).unwrap();
 
         assert_eq!(written, 0);
         assert!(!record.exists(), "the firmware was given something");
@@ -130,7 +148,7 @@ mod tests {
         resources.set_enrolled_database("db", &enrolled).unwrap();
 
         let written =
-            update(image.path(), keys.path(), runtime.path()).unwrap();
+            write_databases(image.path(), keys.path(), runtime.path()).unwrap();
 
         assert_eq!(written, 1);
 
@@ -150,7 +168,9 @@ mod tests {
         // The stub cannot record, so it fails as a refusing firmware would.
         fs::create_dir(runtime.path().join("asked")).unwrap();
 
-        assert!(update(image.path(), keys.path(), runtime.path()).is_err());
+        assert!(
+            write_databases(image.path(), keys.path(), runtime.path()).is_err()
+        );
         assert_eq!(resources.enrolled_database("db").unwrap(), None);
     }
 }
