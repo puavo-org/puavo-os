@@ -19,5 +19,10 @@
     "default": "1",
     "description": "Abitti2 server number, must be between 1 and 254. Each server on the same LAN must have a unique number.",
     "typehint": "integer"
+  },
+  "puavo.ers.ktp-controller.max_restart_count": {
+    "default": "-1",
+    "description": "How many times KTP Controller is restarted after it has stopped. Negative values lead to infinite restarts.",
+    "typehint": "integer"
   }
 }
