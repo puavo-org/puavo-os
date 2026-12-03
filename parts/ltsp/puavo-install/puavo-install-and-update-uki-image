@@ -154,6 +154,9 @@ install_uki_to_efi() {
 copy_grub_environment() {
   local grubenv_path="${images_dir}/boot/grub/grubenv"
 
+  # A new disk has no main GRUB environment to copy yet.
+  [ -f "$grubenv_path" ] || return 0
+
   cmp -s "$grubenv_path" "${UKI_ROOT}/grub/grubenv" && return 0
 
   cp "$grubenv_path" "${UKI_ROOT}/grub/grubenv.tmp" \
