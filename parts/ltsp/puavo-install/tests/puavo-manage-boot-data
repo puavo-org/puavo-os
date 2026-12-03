@@ -1,9 +1,9 @@
 #!/bin/sh
 #
-# Tests puavo-manage-boot-diagnostics with a mock collector. Run as a
+# Tests puavo-manage-boot-data with a mock collector. Run as a
 # normal user, because one test relies on a read-only directory.
 #
-# Usage: tests/puavo-manage-boot-diagnostics
+# Usage: tests/puavo-manage-boot-data
 
 set -u
 
@@ -44,13 +44,13 @@ set_up() {
   saves="${diagnostics}/success"
 
   mkdir --parents "$programs" "$saves"
-  ln --symbolic "${library}/puavo-manage-boot-diagnostics" "$programs"
+  ln --symbolic "${library}/puavo-manage-boot-data" "$programs"
   mock_collector "echo \"collected with \$*\""
 }
 
 # Runs the manager with the given options on the EFI partition.
 manage() {
-  "${programs}/puavo-manage-boot-diagnostics" "$@" "$efi"
+  "${programs}/puavo-manage-boot-data" "$@" "$efi"
 }
 
 # Prints the names of the saves, oldest first.

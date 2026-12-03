@@ -31,7 +31,7 @@ fi
 efi_mountpoint=${1:-}
 
 # Section sizes in bytes. Together they stay below the largest save
-# puavo-manage-boot-diagnostics writes.
+# puavo-manage-boot-data writes.
 SECTION_SIZE=$((16 * 1024))
 VARIABLE_LIST_SIZE=$((32 * 1024))
 PCR_LOG_SIZE=$((1024 * 1024))

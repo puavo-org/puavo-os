@@ -81,7 +81,7 @@ install : installdirs
 		lib/puavo-generate-recovery-bundle \
 		lib/puavo-get-tpm-ek-public \
 		lib/puavo-image-preinst \
-		lib/puavo-manage-boot-diagnostics \
+		lib/puavo-manage-boot-data \
 		lib/puavo-prepare-secure-boot \
 		lib/puavo-prepare-tpm-configuration \
 		lib/puavo-read-boot-keymap \
@@ -112,7 +112,7 @@ install : installdirs
 		/usr/lib/systemd/system/puavo-rdiff-torrent-updated.socket
 
 	ln -fs -t $(DESTDIR)$(sysconfdir)/systemd/system/timers.target.wants \
-		/usr/lib/systemd/system/puavo-manage-boot-diagnostics.timer
+		/usr/lib/systemd/system/puavo-manage-boot-data.timer
 
 	ln -fs /usr/lib/systemd/system/puavo-update.service \
 		$(DESTDIR)$(sysconfdir)/systemd/system/multi-user.target.wants/puavo-update.service

@@ -3,8 +3,8 @@
 # Saves the diagnostics of the machine to the EFI partition. An oversized
 # save is refused.
 #
-# Usage: puavo-manage-boot-diagnostics [--name <name>] [--kernel-log]
-#                                      [<efi-mountpoint>]
+# Usage: puavo-manage-boot-data [--name <name>] [--kernel-log]
+#                               [<efi-mountpoint>]
 #
 # Without a name, the save is named by its time among the successful saves,
 # and only the newest of those are kept. With a name, the save replaces the
