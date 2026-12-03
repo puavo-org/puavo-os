@@ -290,6 +290,13 @@ if (\$hostname == "${hostname}") then {
     stop
   }
 
+  if \$programname == "kea-dhcp4"
+    or \$programname == "puavo-kea-update-ddns"
+    or \$programname == "puavo-update-ddns" then {
+      action(type="omfile" file="/var/log/puavo/kea-dhcp4.log")
+      stop
+  }
+
   if \$programname == "puavo-pkg" or \$programname == "puavo-pkg-update" then {
     action(type="omfile" file="/var/log/puavo/puavo-pkg.log")
     stop
