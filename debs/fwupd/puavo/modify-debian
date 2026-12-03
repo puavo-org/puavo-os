@@ -16,3 +16,7 @@ cat <<'PATCH' | patch -p1
  
  %:
 PATCH
+
+# The image takes curl from backports. The OpenSSL flavour of its
+# development files is pinned there too, the GnuTLS flavour is not.
+sed --in-place 's/libcurl4-gnutls-dev/libcurl4-openssl-dev/' debian/control
