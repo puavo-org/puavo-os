@@ -46,10 +46,37 @@ open_in_terminal() {
   fi
 }
 
+ktp_controller_in_restart_loop() {
+  local max_restart_count restart_count retval
+
+  restart_count=0
+
+  while true; do
+    retval=0
+    open_in_terminal 'KTP Controller' /opt/ktp-controller/ktp-controller || retval=$?
+
+    logger -p user.info -t puavo-ers-startup "KTP Controller exited with status $retval." || true
+
+    # Read the parameter on every iteration to make the restart loop
+    # dynamically configurable. Negative values mean forever.
+    max_restart_count=$(puavo-conf puavo.ers.ktp-controller.max_restart_count 2>/dev/null || echo '-1')
+    if [ "${max_restart_count}" -ge 0 ] && [ "${restart_count}" -ge "${max_restart_count}" ]; then
+      break
+    fi
+
+    restart_count=$((restart_count + 1))
+    logger -p user.info -t puavo-ers-startup "Restarting KTP Controller (${restart_count}/${max_restart_count}) in 15 seconds..." || true
+    sleep 15
+  done
+
+  logger -p user.info -t puavo-ers-startup "Max restart count (${max_restart_count}) reached! Stopping KTP Controller restart loop."
+  return $retval
+}
+
 ers_mode="$(puavo-conf puavo.ers.mode)"
 case "$ers_mode" in
   abitti2server*)
-    open_in_terminal "abitti2server" /opt/ktp-controller/ktp-controller
+    ktp_controller_in_restart_loop
     ;;
   ers-applet)
     open_in_terminal "ers-applet" sudo -g puavo /usr/bin/puavo-ers-applet "$@"
