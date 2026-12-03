@@ -8,7 +8,7 @@ check() {
 install() {
     # GNU timeout, because busybox exits with another status on a timeout.
     inst_multiple /usr/lib/puavo-ltsp-install/puavo-collect-boot-diagnostics \
-                  /usr/lib/puavo-ltsp-install/puavo-manage-boot-diagnostics \
+                  /usr/lib/puavo-ltsp-install/puavo-manage-boot-data \
                   /usr/lib/systemd/systemd-pcrlock \
                   /usr/bin/efibootmgr \
                   /usr/bin/jq \
