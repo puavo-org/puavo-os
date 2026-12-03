@@ -1,6 +1,11 @@
 #!/bin/bash
 
 set -eu
+
+# Removed keys and written files must reach the disk before a power off,
+# also when the install fails.
+trap sync EXIT
+
 deviceid_url=""
 chosen_preseed=""
 
@@ -438,7 +443,8 @@ generate_recovery_bundle() {
 remove_secure_boot_keys_if_tpm_encrypted() {
   # On encrypted devices the Boot Trust Manager loads the Secure Boot
   # signing key into the TPM and the boot vault holds the other keys, so
-  # no copy stays on the disk.
+  # no copy stays on the disk. Copy on write is off for these files, so
+  # shred overwrites the blocks that stored them.
   is_encrypted=$("$PUAVO_INSTALL_LIBDIR"/is-encrypted-install /images)
   [ "$is_encrypted" = 'true' ] || return 0
 
@@ -449,7 +455,7 @@ remove_secure_boot_keys_if_tpm_encrypted() {
       /images/boot/addons/kek.priv \
       /images/boot/addons/db.enrolled.json; do
     [ -e "$key_file" ] || continue
-    if ! rm -f "$key_file"; then
+    if ! shred --remove "$key_file"; then
       echo "error: failed to remove ${key_file}" >&2
       return 1
     fi

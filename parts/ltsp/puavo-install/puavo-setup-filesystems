@@ -839,11 +839,19 @@ module DiskHandler
     run(script_path, device_keys_temporary_directory)
   end
 
-  def self.finalize_secure_boot_keys(device_keys_temporary_directory)
+  def self.finalize_secure_boot_keys(device_keys_temporary_directory,
+                                     key_lifetime)
     # Copy only Secure Boot key files from temporary directory into
     # the installation. TPM keys remain only in the boot vault.
     final_addons_directory = '/images/boot/addons'
     FileUtils.mkdir_p(final_addons_directory)
+
+    # Temporary keys are shredded after the install. On btrfs, shred
+    # overwrites a file only when copy on write is off for it. A new file
+    # takes this setting from its directory, so it is set before the copy.
+    if key_lifetime == :temporary then
+      run('chattr', '+C', final_addons_directory)
+    end
 
     secure_boot_files = [
       'secure-boot.priv', 'secure-boot.pem', 'db.auth', # DB private key, certificate and auth file
@@ -887,9 +895,15 @@ module DiskHandler
 
       encryption = fs_conf['encryption']
 
+      key_lifetime = :permanent
+
       if encryption && encryption['policy'] then
         check_tpm_enrollment_feasibility
         fs_setup_phases += [ :setup_luks_partition ]
+
+        # On an encrypted install, the installer removes the Secure Boot
+        # private keys from the disk once the boot vault contains them.
+        key_lifetime = :temporary
       end
 
       fs_setup_phases += [ :puavo_filesystems, :mount_filesystems ]
@@ -910,9 +924,10 @@ module DiskHandler
         args = case fn_sym
                  when :mount_filesystems, :puavo_filesystems
                    [ fs_conf, vgname ]
-                 when :create_device_keys,
-                      :finalize_secure_boot_keys
+                 when :create_device_keys
                    [ device_keys_temporary_directory ]
+                 when :finalize_secure_boot_keys
+                   [ device_keys_temporary_directory, key_lifetime ]
                  when :create_partitions
                    [ fs_conf, raid_setup_done ]
                  when :setup_luks_partition
