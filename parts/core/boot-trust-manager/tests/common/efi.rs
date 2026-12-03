@@ -1,6 +1,9 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use boot_trust_manager::system::efi::{self, EfiProvider};
+use boot_trust_manager::{
+    error::PuavoError,
+    system::efi::{self, EfiProvider},
+};
 
 /// Test EFI provider for mocking EFI variables in tests.
 pub struct TestEfiProvider {
@@ -56,6 +59,13 @@ impl EfiProvider for TestEfiProvider {
 
     fn read_boot_keymap(&self) -> Option<String> {
         None
+    }
+
+    fn read_secure_boot_database(
+        &self,
+        _name: &str,
+    ) -> Result<Vec<u8>, PuavoError> {
+        Ok(Vec::new())
     }
 }
 

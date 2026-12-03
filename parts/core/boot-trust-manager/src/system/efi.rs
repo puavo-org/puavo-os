@@ -13,6 +13,10 @@ pub const PUAVO_VENDOR: Uuid =
 const EFI_GLOBAL_VENDOR: Uuid =
     Uuid::from_u128(0x8be4df61_93ca_11d2_aa0d_00e098032b8c);
 
+/// Vendor GUID of the Secure Boot signature databases.
+const SECURITY_DATABASE_VENDOR: Uuid =
+    Uuid::from_u128(0xd719b2cb_3d3a_4596_a3bc_dad00e67656f);
+
 /// UEFI variable holding the platform key. It is empty in Setup Mode.
 const PLATFORM_KEY_VARIABLE: &str = "PK";
 
@@ -78,6 +82,13 @@ pub trait EfiProvider: Send + Sync {
     /// Read the keymap used by the boot prompts of this device.
     /// Returns None if the variable does not exist.
     fn read_boot_keymap(&self) -> Option<String>;
+
+    /// Read a Secure Boot signature database such as db or dbx. An unset
+    /// database reads as empty.
+    fn read_secure_boot_database(
+        &self,
+        name: &str,
+    ) -> Result<Vec<u8>, PuavoError>;
 }
 
 /// Default EFI provider that interacts with real EFI variables.
@@ -188,6 +199,13 @@ impl EfiProvider for SystemEfiProvider {
     fn read_boot_keymap(&self) -> Option<String> {
         Self::read_string_variable(BOOT_KEYMAP_VARIABLE)
     }
+
+    fn read_secure_boot_database(
+        &self,
+        name: &str,
+    ) -> Result<Vec<u8>, PuavoError> {
+        read_variable(SECURITY_DATABASE_VENDOR, name)
+    }
 }
 
 /// Global EFI provider instance.
@@ -257,9 +275,15 @@ pub fn read_boot_keymap() -> Option<String> {
     with_provider(|provider| provider.read_boot_keymap())
 }
 
+/// Read a Secure Boot signature database such as db or dbx.
+pub fn read_secure_boot_database(name: &str) -> Result<Vec<u8>, PuavoError> {
+    with_provider(|provider| provider.read_secure_boot_database(name))
+}
+
 #[cfg(test)]
 pub mod testing {
     use super::*;
+    use std::collections::HashMap;
     use std::sync::atomic::AtomicBool;
 
     /// Configurable EFI provider shared by the library unit tests.
@@ -271,6 +295,7 @@ pub mod testing {
         pub sbat_raise_requested: AtomicBool,
         pub recovery_bundle: Option<String>,
         pub boot_keymap: Option<String>,
+        pub security_databases: HashMap<String, Vec<u8>>,
     }
 
     impl Default for FakeEfiProvider {
@@ -283,6 +308,7 @@ pub mod testing {
                 sbat_raise_requested: AtomicBool::new(false),
                 recovery_bundle: None,
                 boot_keymap: None,
+                security_databases: HashMap::new(),
             }
         }
     }
@@ -314,6 +340,13 @@ pub mod testing {
 
         fn read_boot_keymap(&self) -> Option<String> {
             self.boot_keymap.clone()
+        }
+
+        fn read_secure_boot_database(
+            &self,
+            name: &str,
+        ) -> Result<Vec<u8>, PuavoError> {
+            Ok(self.security_databases.get(name).cloned().unwrap_or_default())
         }
     }
 }

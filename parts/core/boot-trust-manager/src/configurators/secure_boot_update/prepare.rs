@@ -113,18 +113,33 @@ impl PrepareSecureBootUpdateConfigurator {
     }
 
     /// Returns the update to apply in this boot. It is the first variable
-    /// whose database is not yet enrolled on the device.
+    /// whose database is not yet enrolled on the device. A database the
+    /// firmware already stores is recorded as enrolled instead.
     fn next_update(
         &self,
         resources: &BootVaultResources,
     ) -> Result<Option<&SecureBootDatabaseUpdate>, PuavoError> {
         for update in &self.updates {
-            let enrolled =
-                resources.enrolled_database(update.variable().name())?;
+            let name = update.variable().name();
+            let enrolled = resources.enrolled_database(name)?;
 
-            if update.should_enroll(enrolled.as_ref()) {
-                return Ok(Some(update));
+            if !update.should_enroll(enrolled.as_ref()) {
+                continue;
             }
+
+            // A power loss between the firmware write and the record can leave
+            // the database written but not recorded. The firmware rejects
+            // an update with the same build date, so the database is
+            // recorded without a write.
+            if update.is_stored_in_firmware(
+                &resources.secure_boot_certificate_path(),
+            )? {
+                info!("The firmware already stores this {name}, recording it");
+                resources.set_enrolled_database(name, &update.enrolled())?;
+                continue;
+            }
+
+            return Ok(Some(update));
         }
 
         Ok(None)
@@ -250,6 +265,8 @@ mod tests {
     };
     use crate::secure_boot::chain::{Measurement, Source};
     use crate::secure_boot::update::Variable;
+    use crate::system::efi::testing::FakeEfiProvider;
+    use std::collections::HashMap;
     use tempfile::TempDir;
 
     /// Creates a preparer for the databases in an image directory and the
@@ -456,5 +473,64 @@ mod tests {
         record(&resources, &shipped(image.path(), Variable::Db));
 
         assert!(preparer.next_update(&resources).unwrap().is_none());
+    }
+
+    /// Makes the fake firmware store the specified db.
+    fn make_firmware_store_db(contents: Vec<u8>) {
+        efi::set_provider(Box::new(FakeEfiProvider {
+            security_databases: HashMap::from([("db".to_string(), contents)]),
+            ..Default::default()
+        }));
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn database_stored_in_the_firmware_is_recorded() {
+        let image = TempDir::new().unwrap();
+        shipped_database(image.path(), 20260101000000);
+        let runtime = TempDir::new().unwrap();
+        let (_vault, resources) = vault();
+        let preparer = preparer(&image, &runtime, enrollments());
+        let update = shipped(image.path(), Variable::Db);
+
+        let pending_path = update
+            .write_pending(
+                &resources.secure_boot_certificate_path(),
+                runtime.path(),
+            )
+            .unwrap();
+        make_firmware_store_db(fs::read(pending_path).unwrap());
+
+        let no_update_prepared =
+            preparer.next_update(&resources).unwrap().is_none();
+        efi::reset_provider();
+
+        assert!(
+            no_update_prepared,
+            "an update was prepared for a database the firmware stores"
+        );
+        assert_eq!(
+            resources.enrolled_database("db").unwrap(),
+            Some(update.enrolled())
+        );
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn database_differing_from_the_one_in_the_firmware_is_updated() {
+        let image = TempDir::new().unwrap();
+        shipped_database(image.path(), 20260101000000);
+        let runtime = TempDir::new().unwrap();
+        let (_vault, resources) = vault();
+        let preparer = preparer(&image, &runtime, enrollments());
+
+        make_firmware_store_db(b"an older database".to_vec());
+
+        let update_prepared =
+            preparer.next_update(&resources).unwrap().is_some();
+        efi::reset_provider();
+
+        assert!(update_prepared, "no update was prepared");
+        assert_eq!(resources.enrolled_database("db").unwrap(), None);
     }
 }

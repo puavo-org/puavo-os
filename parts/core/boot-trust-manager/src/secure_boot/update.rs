@@ -201,21 +201,50 @@ impl SecureBootDatabaseUpdate {
         false
     }
 
+    /// Returns the contents of the variable once this update is written.
+    fn variable_contents(
+        &self,
+        device_certificate: &Path,
+    ) -> Result<Vec<u8>, PuavoError> {
+        let mut variable_contents = fs::read(&self.path)?;
+
+        // db authorizes images, so the device certificate is appended.
+        if self.variable.includes_device_key() {
+            let certificate = read_certificate_file(device_certificate)?;
+            variable_contents.extend_from_slice(
+                &SignatureList::new(&certificate, efi::PUAVO_VENDOR).bytes(),
+            );
+        }
+
+        Ok(variable_contents)
+    }
+
+    /// Returns true when the firmware already stores the contents of this
+    /// update. When reading the variable fails, it counts as not stored.
+    pub fn is_stored_in_firmware(
+        &self,
+        device_certificate: &Path,
+    ) -> Result<bool, PuavoError> {
+        let name = self.variable.name();
+
+        let firmware_contents = match efi::read_secure_boot_database(name) {
+            Ok(firmware_contents) => firmware_contents,
+            Err(error) => {
+                warn!("Failed to read {name} from the firmware: {error}");
+                return Ok(false);
+            }
+        };
+
+        Ok(firmware_contents == self.variable_contents(device_certificate)?)
+    }
+
     /// Writes the pending contents of the variable and returns their path.
     pub fn write_pending(
         &self,
         device_certificate: &Path,
         directory: &Path,
     ) -> Result<PathBuf, PuavoError> {
-        let mut contents = fs::read(&self.path)?;
-
-        // db authorizes images, so the device certificate is appended.
-        if self.variable.includes_device_key() {
-            let certificate = read_certificate_file(device_certificate)?;
-            contents.extend_from_slice(
-                &SignatureList::new(&certificate, efi::PUAVO_VENDOR).bytes(),
-            );
-        }
+        let contents = self.variable_contents(device_certificate)?;
 
         fs::create_dir_all(directory)?;
         let path = directory.join(self.variable.filename());
