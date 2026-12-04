@@ -1141,19 +1141,20 @@ create_slab_boot_entry() {
 
 # Installs the UKI-mode bootloaders, such as slab and GRUB, with NVRAM boot entry.
 install_uki_bootloader() {
-  local boot_dir efi_devpath grubdev vgname
+  local boot_dir boot_entry efi_devpath grubdev vgname
 
   boot_dir=$1
   efi_devpath=$2
   grubdev=$3
   vgname=$4
+  boot_entry=$5
 
   if ! place_uki_bootloaders /boot/efi; then
     log err "failed to place UKI EFI bootloaders for ${grubdev}"
     return 1
   fi
 
-  if [ "$vgname" != 'puavoinstaller' ]; then
+  if [ "$vgname" != 'puavoinstaller' ] && [ "$boot_entry" = 'create' ]; then
     if ! create_slab_boot_entry "$grubdev" "$efi_devpath" 'puavo'; then
       log err "failed to create slab boot entry for ${grubdev}"
       return 1
@@ -1170,12 +1171,14 @@ install_uki_bootloader() {
 }
 
 install_efi_grub() {
-  local boot_dir efi_devpath grubdev grub_efi_arguments vgname status
+  local boot_dir boot_entry efi_devpath grubdev grub_efi_arguments vgname
+  local status
 
   boot_dir=$1
   efi_devpath=$2
   grubdev=$3
   vgname=$4
+  boot_entry=${5:-}
 
   # Mount the EFI variables when missing, a device may have none.
   mountpoint -q /sys/firmware/efi/efivars \
@@ -1197,7 +1200,8 @@ install_efi_grub() {
        "$boot_dir" \
        "$efi_devpath" \
        "$grubdev" \
-       "$vgname" || status=1
+       "$vgname" \
+       "$boot_entry" || status=1
   else
     grub_efi_arguments=$(get_grub_efi_arguments "$vgname")
     if ! grub_msg=$(grub-install --boot-directory="$boot_dir" \
@@ -1418,6 +1422,9 @@ else
   # UKI-based Grub installation doesn't support legacy GRUB,
   # because we'll install the GRUB boot files on EFI partition
   if [ "${UKI_MODE:-}" = "1" ]; then
+    # One firmware boot entry is enough, for the first disk. The other RAID
+    # disks carry the removable loader for a manual boot.
+    boot_entry='create'
     for grubdev in $grub_target_devices; do
       log info "installing Grub to ${grubdev}"
 
@@ -1427,11 +1434,13 @@ else
         exit 1
       fi
 
-      if ! install_efi_grub "$boot_dir" "$efi_devpath" "$grubdev" "$vgname"; then
+      if ! install_efi_grub "$boot_dir" "$efi_devpath" "$grubdev" "$vgname" \
+             "$boot_entry"; then
         exit 1
       fi
 
       log info "Grub installation to ${grubdev} was successful"
+      boot_entry='skip'
     done
   else
     for grubdev in $grub_target_devices; do
