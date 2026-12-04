@@ -18,15 +18,15 @@ GPT_PARTTYPE_LINUX_FS = '0fc63daf-8483-4772-8e79-3d69d8477de4'
 GPT_PARTTYPE_RAID     = 'a19d880f-05fc-4d3b-a006-743f0f84911e'
 GPT_PARTTYPE_SWAP     = '0657fd6d-a4ab-43c4-84e5-0933c84b4f4f'
 
-GPT_PARTLABEL_EXAM = 'puavoexam'
+GPT_PARTLABEL_EXTENDED_BOOT = 'extended-boot'
 GPT_PARTLABEL_PUAVO_INSTALLED_WINDOWS_C = 'Puavo_Installed_Windows_C'
 
-# The exam partition holds exam system images and their boot files. It
-# stays outside the disk encryption, because exam systems boot without
-# the disk encryption keys.
-EXAM_PARTITION_FILESYSTEM_LABEL = 'puavo-exam'
-EXAM_PARTITION_DEFAULT_SIZE_G = 8
-EXAM_PARTITION_MIN_SIZE_G = 4
+# The extended boot partition contains what the boot needs outside the disk
+# encryption, such as exam system images. It is not systemd's XBOOTLDR:
+# its partition type and attribute 63 keep systemd from mounting it.
+EXTENDED_BOOT_FILESYSTEM_LABEL = 'extended-boot'
+EXTENDED_BOOT_DEFAULT_SIZE_G = 8
+EXTENDED_BOOT_MIN_SIZE_G = 4
 
 # Why 20G: https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/configure-uefigpt-based-hard-drive-partitions?view=windows-11#windows-partition
 DUALBOOT_LAPTOP_WINDOWS_MIN_SIZE_G = 20
@@ -225,9 +225,12 @@ class BootVaultBuilder
 
   VERSION = 1
 
+  # Where the vault image goes in the extended boot partition.
+  EXTENDED_BOOT_VAULT_DIRECTORY = 'puavo'
+
   def initialize(control_key:, recovery_key:, encryption_policy:, efi_disks:,
-                 size: DEFAULT_SIZE, image_name: DEFAULT_IMAGE_NAME,
-                 luks_name: DEFAULT_LUKS_NAME)
+                 extended_boot_partition: nil, size: DEFAULT_SIZE,
+                 image_name: DEFAULT_IMAGE_NAME, luks_name: DEFAULT_LUKS_NAME)
     @control_key = control_key
     @recovery_key = recovery_key
     @encryption_policy = encryption_policy
@@ -235,6 +238,7 @@ class BootVaultBuilder
     @image_name = image_name
     @luks_name = luks_name
     @efi_disks = efi_disks
+    @extended_boot_partition = extended_boot_partition
   end
 
   def build(device_keys_temporary_directory)
@@ -243,7 +247,14 @@ class BootVaultBuilder
     Dir.mktmpdir('puavo-boot-vault-build-') do |build_directory|
       image_path = create_image(build_directory)
       setup_luks_container(image_path, device_keys_temporary_directory)
-      copy_to_efi(image_path)
+
+      # The EFI partitions of RAID disks are not mirrored, so there the
+      # vault goes to the extended boot partition on the array.
+      if @extended_boot_partition then
+        copy_to_extended_boot(image_path)
+      else
+        copy_to_efi(image_path)
+      end
     end
   end
 
@@ -321,6 +332,22 @@ class BootVaultBuilder
         ensure
           run('umount', mountpoint) if mounted
         end
+      end
+    end
+  end
+
+  def copy_to_extended_boot(image_path)
+    Dir.mktmpdir('puavo-extended-boot-mount-') do |mountpoint|
+      mounted = false
+      begin
+        run('mount', "/dev/#{ @extended_boot_partition }", mountpoint)
+        mounted = true
+        vault_directory = File.join(mountpoint, EXTENDED_BOOT_VAULT_DIRECTORY)
+        FileUtils.mkdir_p(vault_directory)
+        FileUtils.cp(image_path, File.join(vault_directory, @image_name))
+        run('sync')
+      ensure
+        run('umount', mountpoint) if mounted
       end
     end
   end
@@ -655,7 +682,7 @@ module DiskHandler
     DiskCleaner::reset_disk(fs_conf['device'])
   end
 
-  def self.setup_device(device, gpt_spec, create_efi:, create_exam:,
+  def self.setup_device(device, gpt_spec, create_efi:, create_extended_boot:,
                         create_swap:)
     device_path = "/dev/#{ device }"
     stdout, stderr, status = Open3.capture3('gdisk', device_path,
@@ -668,11 +695,11 @@ module DiskHandler
 
     create_efi_filesystem(device)  if create_efi
     clear_swap_partition(device)   if create_swap
-    create_exam_filesystem(device) if create_exam
+    create_extended_boot_filesystem(device) if create_extended_boot
   end
 
   def self.gpt_format(partitioning_type, filesystems, windows_size=nil,
-                      exam_size=nil)
+                      extended_boot_size=nil)
     begin
       efi_size = filesystems['.EFI']['size']
       raise "EFI size not found" \
@@ -703,8 +730,8 @@ module DiskHandler
       end
     end
 
-    if exam_size then
-      slices << "n\n#{ p_index+=1 }\n\n+#{ exam_size }\n8300\nc\n#{ p_index }\n#{ GPT_PARTLABEL_EXAM }\n"
+    if extended_boot_size then
+      slices << "n\n#{ p_index+=1 }\n\n+#{ extended_boot_size }\n8300\n"
     end
 
     case partitioning_type
@@ -731,7 +758,8 @@ module DiskHandler
     # we only support bootserver hosttype with RAID
     fs_conf = DiskHandler::Filesystems['bootserver']
     setup_device(device, gpt_format(:raid_boot, fs_conf),
-                 create_efi: true, create_swap: true, create_exam: false)
+                 create_efi: true, create_swap: true,
+                 create_extended_boot: false)
   end
 
   def self.get_partitions(device)
@@ -830,11 +858,18 @@ module DiskHandler
 
     # Create the encrypted boot vault that will store the LUKS key
     # for controlling the LUKS partition during the boot process.
+    extended_boot_partition = nil
+    unless fs_conf.fetch('raid_disks').empty? then
+      extended_boot_partition = wait_one_gpt_partition_by_parttype(
+        fs_conf['device'], GPT_PARTTYPE_LINUX_FS, try_count: 30)
+    end
+
     vault = BootVaultBuilder.new(
       control_key: control_key,
       recovery_key: encryption['recovery_key'],
       encryption_policy: encryption['policy'],
       efi_disks: fs_conf.fetch('efi_disks'),
+      extended_boot_partition: extended_boot_partition,
     )
 
     vault.build(device_keys_temporary_directory)
@@ -950,25 +985,25 @@ module DiskHandler
   end
 
   def self.create_partitions(fs_conf, raid_setup_done)
-    exam_size = fs_conf['exam_size']
+    extended_boot_size = fs_conf['extended_boot_size']
 
     if fs_conf['windows_size'] then
       # raid_setup_done == false because we must be on a laptop
       gpt_spec = gpt_format(:with_windows, fs_conf['filesystems'],
-                            fs_conf['windows_size'], exam_size)
+                            fs_conf['windows_size'], extended_boot_size)
     else
       partitioning_scheme = raid_setup_done ? :on_raid : :basic_boot
       gpt_spec = gpt_format(partitioning_scheme, fs_conf['filesystems'],
-                            nil, exam_size)
+                            nil, extended_boot_size)
     end
 
     create_efi  = !raid_setup_done && fs_conf['filesystems'].has_key?('.EFI')
-    create_exam = !raid_setup_done && !exam_size.nil?
+    create_extended_boot = !extended_boot_size.nil?
     create_swap = !raid_setup_done && fs_conf['filesystems'].has_key?('.SWAP')
 
     setup_device(fs_conf['device'], gpt_spec,
                  create_efi:  create_efi,
-                 create_exam: create_exam,
+                 create_extended_boot: create_extended_boot,
                  create_swap: create_swap)
 
     fs_conf['puavo_partition'] = get_puavo_partition(fs_conf['device'])
@@ -995,19 +1030,22 @@ module DiskHandler
     run('wipefs', '--all', "/dev/#{ swap_partition }")
   end
 
-  def self.create_exam_filesystem(device)
-    exam_partition = wait_one_gpt_partition_by_parttype(device,
-                       GPT_PARTTYPE_LINUX_FS, try_count: 30)
+  def self.create_extended_boot_filesystem(device)
+    extended_boot_partition = wait_one_gpt_partition_by_parttype(device,
+                                GPT_PARTTYPE_LINUX_FS, try_count: 30)
 
     # GPT attribute 63 "do not automount" hides the partition from
-    # systemd-gpt-auto-generator.
-    partition_number_path = "/sys/class/block/#{ exam_partition }/partition"
-    exam_partition_number = IO.read(partition_number_path).strip
-    run('sgdisk', "--attributes=#{ exam_partition_number }:set:63",
+    # systemd-gpt-auto-generator. The name is set here, since gdisk asks
+    # no partition number when only one partition exists, as when this is
+    # the first one on an array.
+    partition_number_path = "/sys/class/block/#{ extended_boot_partition }/partition"
+    extended_boot_partition_number = IO.read(partition_number_path).strip
+    run('sgdisk', "--attributes=#{ extended_boot_partition_number }:set:63",
+        "--change-name=#{ extended_boot_partition_number }:#{ GPT_PARTLABEL_EXTENDED_BOOT }",
         "/dev/#{ device }")
 
-    run('mkfs.ext4', '-F', '-q', '-L', EXAM_PARTITION_FILESYSTEM_LABEL,
-        "/dev/#{ exam_partition }")
+    run('mkfs.ext4', '-F', '-q', '-L', EXTENDED_BOOT_FILESYSTEM_LABEL,
+        "/dev/#{ extended_boot_partition }")
   end
 
   def self.puavo_filesystems(fs_conf, vgname)
@@ -1231,40 +1269,45 @@ module QueryDiskInfo
     return encryption
   end
 
-  def self.ask_exam_setup(hosttype, device)
+  def self.ask_extended_boot_setup(hosttype, device)
     return nil unless hosttype == 'laptop'
 
     30.times do # Invalid preseeds shall not cause infinite loops.
-      prompt = "Setup exam system partition? (yes/no)"
-      setup_exam_answer = UI::ask_with_default(prompt, 'no',
-                                               UI::SetupExamPrompt)
-      case setup_exam_answer
+      prompt = "Setup extended boot partition for exam systems? (yes/no)"
+      setup_answer = UI::ask_with_default(prompt, 'no',
+                                          UI::SetupExtendedBootPrompt)
+      case setup_answer
       when 'yes'
-        exam_size_tuple = UI::ask_size_with_default(
-                            'Size of the exam system partition:',
-                            "#{ EXAM_PARTITION_DEFAULT_SIZE_G }G",
-                            UI::ExamSizePrompt)
-
-        exam_size_g = Size::to_bytes(exam_size_tuple) / 1024 ** 3
-        unless exam_size_g >= EXAM_PARTITION_MIN_SIZE_G then
-          UI::colormsg("Minimum exam system partition size is #{ EXAM_PARTITION_MIN_SIZE_G }G.", HighLine::RED)
-          next
-        end
-
-        return exam_size_tuple.join()
+        return ask_extended_boot_size()
       when 'no'
         return nil
       end
     end
 
-    raise 'Exam setup prompts exceeded.'
+    raise 'Extended boot partition setup prompts exceeded.'
+  end
+
+  def self.ask_extended_boot_size
+    30.times do # Invalid preseeds shall not cause infinite loops.
+      size_tuple = UI::ask_size_with_default(
+                     'Size of the extended boot partition:',
+                     "#{ EXTENDED_BOOT_DEFAULT_SIZE_G }G",
+                     UI::ExtendedBootSizePrompt)
+
+      size_g = Size::to_bytes(size_tuple) / 1024 ** 3
+      return size_tuple.join() if size_g >= EXTENDED_BOOT_MIN_SIZE_G
+
+      UI::colormsg("Minimum extended boot partition size is #{ EXTENDED_BOOT_MIN_SIZE_G }G.", HighLine::RED)
+    end
+
+    raise 'Extended boot partition size prompts exceeded.'
   end
 
   def self.ask_device_with_confirmation(hosttype, raid_setup_done)
     device       = nil
     do_it        = false
     encryption   = nil
-    exam_size    = nil
+    extended_boot_size = nil
     windows_size = nil
     wipe         = false
 
@@ -1278,7 +1321,11 @@ module QueryDiskInfo
       end
 
       windows_size = QueryDiskInfo::ask_windows_setup(hosttype, device)
-      exam_size    = QueryDiskInfo::ask_exam_setup(hosttype, device)
+      # A RAID boot server always gets it.
+      extended_boot_size =
+        raid_setup_done ? QueryDiskInfo::ask_extended_boot_size() \
+                        : QueryDiskInfo::ask_extended_boot_setup(hosttype,
+                                                                 device)
 
       msg = "\nIt is possible to wipe disk/partition before installing,\n" \
               + "but this can take a rather long time.\n"                  \
@@ -1303,7 +1350,7 @@ module QueryDiskInfo
     {
       'device'          => device,
       'encryption'      => encryption,
-      'exam_size'       => exam_size,
+      'extended_boot_size' => extended_boot_size,
       'filesystems'     => DiskHandler::Filesystems[hosttype],
       'hosttype'        => hosttype,
       'windows_size'    => windows_size,
@@ -1489,11 +1536,11 @@ module UI
   BootKeymapPrompt,
   DiskDevicePrompt,
   EncryptionPresetPrompt,
-  ExamSizePrompt,
+  ExtendedBootSizePrompt,
   InstallWithoutRaidPrompt,
   PartitionPrompt,
   RecoveryKeyPrompt,
-  SetupExamPrompt,
+  SetupExtendedBootPrompt,
   SetupWindowsPrompt,
   UnpartitionedSpacePrompt,
   WindowsSizePrompt,
@@ -1523,12 +1570,12 @@ puavo-setup-filesystems [OPTIONS]
     --ask-boot-keymap             ask with default for boot keymap
     --ask-disk-device             ask with default for disk device
     --ask-encryption              ask with default for encryption preset
-    --ask-exam-size               ask with default for exam partition size
+    --ask-extended-boot-size      ask with default for extended boot size
     --ask-imageoverlay-size       ask with default for imageoverlay size
     --ask-install-without-raid    ask with default for install without raid
     --ask-partition               ask with default for partition
     --ask-recovery-key            ask with default for recovery passphrase
-    --ask-setup-exam              ask with default for setup exam
+    --ask-setup-extended-boot     ask with default for setup extended boot
     --ask-setup-windows           ask with default for setup windows
     --ask-unpartitioned-space     ask with default for unpartitioned space
     --ask-windows-size            ask with default for windows size
@@ -1537,12 +1584,12 @@ puavo-setup-filesystems [OPTIONS]
     --force-boot-keymap           force value for boot keymap
     --force-disk-device           force value for disk device
     --force-encryption            force value for encryption preset
-    --force-exam-size             force value for exam partition size
+    --force-extended-boot-size    force value for extended boot size
     --force-imageoverlay-size     force value for imageoverlay size
     --force-install-without-raid  force value for install without raid
     --force-partition             force value for partition
     --force-recovery-key          force value for recovery passphrase
-    --force-setup-exam            force value for setup exam
+    --force-setup-extended-boot   force value for setup extended boot
     --force-setup-windows         force value for setup windows
     --force-unpartitioned-space   force value for unpartitioned space
     --force-windows-size          force value for windows size
@@ -1561,12 +1608,12 @@ EOF
         [ '--ask-boot-keymap'           , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--ask-disk-device'           , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--ask-encryption'            , GetoptLong::REQUIRED_ARGUMENT ],
-        [ '--ask-exam-size'             , GetoptLong::REQUIRED_ARGUMENT ],
+        [ '--ask-extended-boot-size'    , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--ask-imageoverlay-size'     , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--ask-install-without-raid'  , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--ask-partition'             , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--ask-recovery-key'          , GetoptLong::REQUIRED_ARGUMENT ],
-        [ '--ask-setup-exam'            , GetoptLong::REQUIRED_ARGUMENT ],
+        [ '--ask-setup-extended-boot'   , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--ask-setup-windows'         , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--ask-unpartitioned-space'   , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--ask-windows-size'          , GetoptLong::REQUIRED_ARGUMENT ],
@@ -1575,12 +1622,12 @@ EOF
         [ '--force-boot-keymap'         , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--force-disk-device'         , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--force-encryption'          , GetoptLong::REQUIRED_ARGUMENT ],
-        [ '--force-exam-size'           , GetoptLong::REQUIRED_ARGUMENT ],
+        [ '--force-extended-boot-size'  , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--force-imageoverlay-size'   , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--force-install-without-raid', GetoptLong::REQUIRED_ARGUMENT ],
         [ '--force-partition'           , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--force-recovery-key'        , GetoptLong::REQUIRED_ARGUMENT ],
-        [ '--force-setup-exam'          , GetoptLong::REQUIRED_ARGUMENT ],
+        [ '--force-setup-extended-boot' , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--force-setup-windows'       , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--force-unpartitioned-space' , GetoptLong::REQUIRED_ARGUMENT ],
         [ '--force-windows-size'        , GetoptLong::REQUIRED_ARGUMENT ],
@@ -1601,16 +1648,16 @@ EOF
           @defaults[DiskDevicePrompt] = arg
         when '--ask-encryption'
           @defaults[EncryptionPresetPrompt] = arg
-        when '--ask-exam-size'
-          @defaults[ExamSizePrompt] = arg
+        when '--ask-extended-boot-size'
+          @defaults[ExtendedBootSizePrompt] = arg
         when '--ask-install-without-raid'
           @defaults[InstallWithoutRaidPrompt] = arg
         when '--ask-partition'
           @defaults[PartitionPrompt] = arg
         when '--ask-recovery-key'
           @defaults[RecoveryKeyPrompt] = arg
-        when '--ask-setup-exam'
-          @defaults[SetupExamPrompt] = arg
+        when '--ask-setup-extended-boot'
+          @defaults[SetupExtendedBootPrompt] = arg
         when '--ask-setup-windows'
           @defaults[SetupWindowsPrompt] = arg
         when '--ask-unpartitioned-space'
@@ -1630,9 +1677,9 @@ EOF
         when '--force-encryption'
           @defaults[EncryptionPresetPrompt] = arg
           @force_defaults[EncryptionPresetPrompt] = true
-        when '--force-exam-size'
-          @defaults[ExamSizePrompt] = arg
-          @force_defaults[ExamSizePrompt] = true
+        when '--force-extended-boot-size'
+          @defaults[ExtendedBootSizePrompt] = arg
+          @force_defaults[ExtendedBootSizePrompt] = true
         when '--force-install-without-raid'
           @defaults[InstallWithoutRaidPrompt] = arg
           @force_defaults[InstallWithoutRaidPrompt] = true
@@ -1642,9 +1689,9 @@ EOF
         when '--force-recovery-key'
           @defaults[RecoveryKeyPrompt] = arg
           @force_defaults[RecoveryKeyPrompt] = true
-        when '--force-setup-exam'
-          @defaults[SetupExamPrompt] = arg
-          @force_defaults[SetupExamPrompt] = true
+        when '--force-setup-extended-boot'
+          @defaults[SetupExtendedBootPrompt] = arg
+          @force_defaults[SetupExtendedBootPrompt] = true
         when '--force-setup-windows'
           @defaults[SetupWindowsPrompt] = arg
           @force_defaults[SetupWindowsPrompt] = true
@@ -1768,6 +1815,7 @@ case hosttype
   when 'bootserver', 'diskinstaller', 'exam', 'laptop'
     conf = QueryDiskInfo::ask_device_with_confirmation(hosttype, raid_setup_done)
     conf['efi_disks'] = raid_setup_done ? raid_disks : [ conf['device'] ]
+    conf['raid_disks'] = raid_disks
     DiskHandler::do_fs_setup(conf, vgname, raid_setup_done)
   else
     puts "Hosttype '#{ hosttype }' does not need to setup local filesystems."
