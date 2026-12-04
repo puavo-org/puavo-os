@@ -2,15 +2,17 @@ use std::{
     fs, mem,
     path::{Path, PathBuf},
     process::Command,
-    time::Duration,
+    thread,
+    time::{Duration, Instant},
 };
 
 use log::{debug, error, info, warn};
+use udev::Device;
 
 use crate::{
     configurators::{Configurator, configurators},
     devices::{
-        block_device::{BlockDevice, GenericBlockDevice},
+        block_device::{BlockDevice, GenericBlockDevice, holders},
         boot_vault::{
             BootVault, BootVaultUnlockMethod, VAULT_LUKS_DEVICE_NAME,
             VAULT_MOUNTPOINT, VAULT_PATH,
@@ -37,6 +39,19 @@ pub const ROOT_DEVICE_NAME: &str = "root";
 /// Longest wait for diagnostics saves still running. A save takes a few
 /// seconds, so this only caps a hung tool.
 const DIAGNOSTICS_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Longest wait for a RAID array on the boot disk that waits for a missing
+/// member. The initrd starts such an array degraded only after two thirds
+/// of its own wait for the root, so this waits as long as the initrd does.
+const RAID_ASSEMBLY_TIMEOUT: Duration = Duration::from_secs(180);
+
+/// Filesystem label of the extended boot partition, which contains the vault
+/// where the EFI partition can not, as on RAID.
+const EXTENDED_BOOT_LABEL: &str = "extended-boot";
+
+/// Where the extended boot partition is mounted, and the vault image in it.
+const EXTENDED_BOOT_MOUNTPOINT: &str = "/run/puavo/boot";
+const EXTENDED_BOOT_VAULT_PATH: &str = "puavo/vault.img";
 
 /// Configuration options for the boot trust manager.
 #[derive(Debug, Clone, Default)]
@@ -222,14 +237,15 @@ impl BootTrustManager {
         display: &dyn UserDisplay,
         configurators: Vec<Box<dyn Configurator>>,
     ) -> Result<(), PuavoError> {
-        let (efi_mount, primary_device_path) = Self::setup(None)?;
+        let (efi_mount, _extended_boot_mount, primary_device_path, vault_path) =
+            Self::setup(None)?;
         Self::install_locale(&efi_mount.mountpoint);
         diagnostics::enable(&efi_mount.mountpoint);
 
         let result = Self::configure_with_paths(
             display,
             configurators,
-            &efi_mount.mountpoint.join(VAULT_PATH),
+            &vault_path,
             primary_device_path,
         );
 
@@ -304,13 +320,17 @@ impl BootTrustManager {
     /// Returns:
     /// A tuple containing:
     /// - `MountGuard`: Guard for the mounted EFI partition that will unmount on drop.
+    /// - `Option<MountGuard>`: Guard for the extended boot partition, mounted
+    ///   when it contains the vault.
     /// - `String`: Path to the primary LUKS partition device.
+    /// - `PathBuf`: Path to the boot vault image.
     ///
     /// Errors:
     /// Returns `PuavoError` if any setup step fails.
     fn setup(
         device: Option<String>,
-    ) -> Result<(MountGuard, String), PuavoError> {
+    ) -> Result<(MountGuard, Option<MountGuard>, String, PathBuf), PuavoError>
+    {
         // Ensure the loop kernel module is loaded
         let _ = Command::new("modprobe").arg("loop").status();
         // TODO(udev-settle): We currently wait for udev events to settle to
@@ -336,9 +356,10 @@ impl BootTrustManager {
             .ok_or(PuavoError::NoEFIPartition)?;
         info!("EFI partition found at {:?}", efi_partition.devpath());
 
-        let primary_partition_device = partitions
-            .iter()
-            .find(|device| filesystem_type(device) == Some("crypto_LUKS"))
+        let primary_partition_device =
+            Self::find_on_boot_disk(&boot_device, &partitions, &|device| {
+                filesystem_type(device) == Some("crypto_LUKS")
+            })?
             .ok_or(PuavoError::NoPrimaryLuksPartition)?;
         let primary_partition_device_path = primary_partition_device
             .devnode()
@@ -365,7 +386,72 @@ impl BootTrustManager {
 
         // Create mount guard that will unmount the EFI partition automatically at the end of scope
         let efi_mount_guard = MountGuard::new(efi_partition_mount_path.clone());
-        Ok((efi_mount_guard, primary_partition_device_path))
+
+        // On RAID the vault is in the extended boot partition, since the EFI
+        // partitions are not mirrored.
+        let mut vault_path = efi_partition_mount_path.join(VAULT_PATH);
+        let mut extended_boot_mount_guard = None;
+        let extended_boot_partition = if vault_path.exists() {
+            None
+        } else {
+            boot_device.find_stacked_device(&|device| {
+                device
+                    .property_value("ID_FS_LABEL")
+                    .and_then(|label| label.to_str())
+                    .is_some_and(|label| label == EXTENDED_BOOT_LABEL)
+            })?
+        };
+
+        if let Some(extended_boot_partition) = extended_boot_partition {
+            vault_path = Path::new(EXTENDED_BOOT_MOUNTPOINT)
+                .join(EXTENDED_BOOT_VAULT_PATH);
+
+            // The running system mounts the partition there for exam systems.
+            // Then the vault is used where it is, and the mount stays.
+            if !vault_path.exists() {
+                fs::create_dir_all(EXTENDED_BOOT_MOUNTPOINT)?;
+                GenericBlockDevice::new(extended_boot_partition)
+                    .mount(EXTENDED_BOOT_MOUNTPOINT, "ext4")?;
+                extended_boot_mount_guard =
+                    Some(MountGuard::new(EXTENDED_BOOT_MOUNTPOINT));
+            }
+        }
+
+        Ok((
+            efi_mount_guard,
+            extended_boot_mount_guard,
+            primary_partition_device_path,
+            vault_path,
+        ))
+    }
+
+    /// Find the first device on the boot disk, or built on it, that matches.
+    /// While a RAID array on the boot disk waits for a missing member, look
+    /// again each second for a bounded time.
+    fn find_on_boot_disk(
+        boot_device: &EFIBootDevice,
+        partitions: &[Device],
+        matches: &dyn Fn(&Device) -> bool,
+    ) -> Result<Option<Device>, PuavoError> {
+        let deadline = Instant::now() + RAID_ASSEMBLY_TIMEOUT;
+        let mut was_waiting = false;
+
+        loop {
+            let found = boot_device.find_stacked_device(matches)?;
+            let is_waiting = partitions.iter().any(is_waiting_raid_member);
+
+            // An array that just started may still be probed by udev, so
+            // look once more after it starts.
+            if found.is_some()
+                || !(is_waiting || was_waiting)
+                || Instant::now() >= deadline
+            {
+                return Ok(found);
+            }
+
+            was_waiting = is_waiting;
+            thread::sleep(Duration::from_secs(1));
+        }
     }
 
     /// Attempts to open the boot vault and leave it available for external access
@@ -383,11 +469,10 @@ impl BootTrustManager {
             return Err(PuavoError::BootVaultOpen);
         }
 
-        let (efi_mount, _) = Self::setup(device)?;
+        let (efi_mount, extended_boot_mount, _, boot_vault_image_path) =
+            Self::setup(device)?;
         Self::install_locale(&efi_mount.mountpoint);
 
-        // Setup boot vault using the EFI partition mount
-        let boot_vault_image_path = efi_mount.mountpoint.join(VAULT_PATH);
         info!("Boot vault image path: {:?}", boot_vault_image_path);
 
         let mut boot_vault = BootVault::default();
@@ -400,6 +485,7 @@ impl BootTrustManager {
 
         // Prevent automatic cleanup by forgetting the resources
         mem::forget(efi_mount);
+        mem::forget(extended_boot_mount);
         mem::forget(boot_vault);
 
         Ok(VAULT_MOUNTPOINT.into())
@@ -435,7 +521,8 @@ impl BootTrustManager {
         LuksTpmTokenManager::from_name(VAULT_LUKS_DEVICE_NAME)?
             .unmount(VAULT_LUKS_DEVICE_NAME)?;
 
-        // Automatically detach all unused loop devices
+        // Automatically detach all unused loop devices. The extended boot
+        // partition stays mounted, the running system uses it.
         let _ = Command::new("losetup").arg("--detach-all").status();
 
         // Unmount the EFI partition
@@ -453,4 +540,13 @@ impl BootTrustManager {
             println!("Failed to close boot vault: {}", error);
         })
     }
+}
+
+/// Return whether a partition is a RAID member whose array waits for another
+/// member. Such an array has no size until it starts.
+fn is_waiting_raid_member(partition: &Device) -> bool {
+    filesystem_type(partition) == Some("linux_raid_member")
+        && holders(partition).iter().any(|array| {
+            array.attribute_value("size").is_some_and(|size| size == "0")
+        })
 }
