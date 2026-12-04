@@ -3,7 +3,8 @@ set -eu
 
 PUAVO_CORE_LIBDIR='/usr/lib/puavo-core'
 PUAVO_INSTALL_LIBDIR='/usr/lib/puavo-ltsp-install'
-UKI_ROOT='/boot/efi/EFI/puavo'
+EFI_PARTITION_TYPE='c12a7328-f81f-11d2-ba4b-00a0c93ec93b'
+RECOVERY_BUNDLE_PATH='EFI/puavo/recovery.json'
 
 organisation_json_path='/state/etc/puavo/org.json'
 
@@ -12,6 +13,7 @@ RECOVERY_BUNDLE_EFI_VARIABLE_NAME='PuavoRecoveryBundle'
 
 vault_mount_path=''
 temporary_directory=''
+efi_mount_paths=''
 
 panic() {
   echo "error: $1" >&2
@@ -19,6 +21,12 @@ panic() {
 }
 
 cleanup() {
+  for efi_mount_path in $efi_mount_paths; do
+    rm -f "${efi_mount_path}/${RECOVERY_BUNDLE_PATH}.tmp"
+    umount "$efi_mount_path" || true
+    rmdir "$efi_mount_path" || true
+  done
+  efi_mount_paths=''
   if [ -n "$vault_mount_path" ]; then
     RUST_LOG=info puavo-boot-trust-manager close \
       "$vault_mount_path" || true
@@ -28,6 +36,24 @@ cleanup() {
     rm -rf "$temporary_directory"
     temporary_directory=''
   fi
+}
+
+# Mounts the EFI partition of every boot disk.
+mount_efi_partitions() {
+  local disk efi_mount_path efi_partition
+
+  for disk in $boot_disks; do
+    efi_partition=$(lsblk --noheadings --list --output PATH,PARTTYPE "$disk" \
+                      | awk --assign type="$EFI_PARTITION_TYPE" \
+                          '$2 == type { print $1; exit }')
+    [ -n "$efi_partition" ] \
+      || panic "failed to find the EFI partition of ${disk}"
+
+    efi_mount_path=$(mktemp --directory)
+    efi_mount_paths="${efi_mount_paths} ${efi_mount_path}"
+    mount "$efi_partition" "$efi_mount_path" \
+      || panic "failed to mount ${efi_partition}"
+  done
 }
 
 # Skip non-encrypted installations
@@ -55,16 +81,14 @@ organisation_id=$(
 [ -n "$organisation_id" ] \
   || panic 'organisation_id not found in recovery public key'
 
-# Find the install target disk
-install_target_disk=$(
-  "$PUAVO_CORE_LIBDIR"/puavo-get-boot-disks /images)
-
-[ "$(printf %s "$install_target_disk" | wc --words)" -eq 1 ] \
-  || panic 'expected exactly one boot disk'
+# All boot disks share the vault, a RAID array has several
+boot_disks=$("$PUAVO_CORE_LIBDIR"/puavo-get-boot-disks /images)
+[ -n "$boot_disks" ] || panic 'failed to find the boot disks'
 
 # Open the boot vault to access the recovery key
+first_boot_disk=$(printf '%s\n' "$boot_disks" | head --lines=1)
 vault_mount_path=$(RUST_LOG=info puavo-boot-trust-manager open \
-                    --device "$install_target_disk")
+                    --device "$first_boot_disk")
 
 [ -n "$vault_mount_path" ] \
   || panic 'failed to open boot vault'
@@ -78,7 +102,7 @@ public_key_file="${temporary_directory}/organisation-public-key.json"
 printf %s "$organisation_public_key_json" > "$public_key_file"
 
 # Generate the recovery bundle
-recovery_bundle_path="${UKI_ROOT}/recovery.json"
+recovery_bundle_path="${temporary_directory}/recovery.json"
 recovery_key_path="${vault_mount_path}/recovery.key"
 
 puavo-kps device generate \
@@ -86,6 +110,21 @@ puavo-kps device generate \
   --recovery-key-file="$recovery_key_path" \
   --public-key-file="$public_key_file" \
   --output="$recovery_bundle_path"
+
+# No partition gets the new bundle until every one has it as a temporary file,
+# and the EFI variable follows only once all have it.
+mount_efi_partitions
+
+for efi_mount_path in $efi_mount_paths; do
+  cp "$recovery_bundle_path" "${efi_mount_path}/${RECOVERY_BUNDLE_PATH}.tmp"
+done
+sync
+
+for efi_mount_path in $efi_mount_paths; do
+  mv "${efi_mount_path}/${RECOVERY_BUNDLE_PATH}.tmp" \
+     "${efi_mount_path}/${RECOVERY_BUNDLE_PATH}"
+done
+sync
 
 # Store the recovery bundle in an EFI variable for access
 # at boot time without mounting the EFI partition
