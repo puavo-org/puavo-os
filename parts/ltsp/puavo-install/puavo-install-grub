@@ -685,10 +685,10 @@ function add_boot_options {
     generate_boot_entry "$image_uki_path"
   done
 
-  if search --label --no-floppy --set=puavoexam puavo-exam; then
+  if search --label --no-floppy --set=extended_boot extended-boot; then
     set is_default_abitti="true"
-    for abitti_iso_path_marker in ($puavoexam)/abitti2/*.default \
-				  ($puavoexam)/abitti2/*.backup; do
+    for abitti_iso_path_marker in ($extended_boot)/abitti2/*.default \
+				  ($extended_boot)/abitti2/*.backup; do
       regexp -s abitti_iso_base '^(.*)\.(default|backup)$' $abitti_iso_path_marker
       set abitti_iso_path="${abitti_iso_base}.iso"
       if [ ! -e "$abitti_iso_path" ]; then
