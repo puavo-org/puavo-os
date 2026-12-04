@@ -107,10 +107,9 @@ update-repo:
 .PHONY: remove-build-deps
 remove-build-deps:
 	$(_sudo) apt-get -y purge \
-	    $$(echo $(patsubst %,%-build-deps,$(_pkgs_image)) \
+	    $$(echo $(patsubst %,%-build-deps,$(_pkgs_image)) linux-build-deps \
 		 | xargs -n 1 dpkg --status 2>/dev/null \
-		 | awk '$$1 == "Package:" { print $$2 }') \
-	    linux-build-deps
+		 | awk '$$1 == "Package:" { print $$2 }')
 
 $(_workdir):
 	mkdir -p $(_workdir)
