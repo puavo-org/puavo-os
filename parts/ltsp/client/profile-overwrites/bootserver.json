@@ -21,7 +21,7 @@
   "puavo.service.hooktftp.enabled": "true",
   "puavo.service.incron.enabled": "true",
   "puavo.service.inetd.enabled": "true",
-  "puavo.service.isc-dhcp-server.enabled": "true",
+  "puavo.service.kea-dhcp4-server.enabled": "true",
   "puavo.service.krb5-kdc.enabled": "true",
   "puavo.service.libvirtd.enabled": "true",
   "puavo.service.munin-node.enabled": "true",

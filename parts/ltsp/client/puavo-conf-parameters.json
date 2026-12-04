@@ -220,9 +220,9 @@
     "description": "Enable/disable inetd service",
     "typehint": "bool"
   },
-  "puavo.service.isc-dhcp-server.enabled": {
+  "puavo.service.kea-dhcp4-server.enabled": {
     "default": "false",
-    "description": "Enable/disable isc-dhcp-server service",
+    "description": "Enable/disable kea-dhcp4-server service",
     "typehint": "bool"
   },
   "puavo.service.puavo-kpsd.enabled": {

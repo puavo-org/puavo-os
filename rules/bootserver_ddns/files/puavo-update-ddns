@@ -2,30 +2,51 @@
 #
 # Copyright 2013, 2026 Opinsys Oy
 #
-# Script to do dynamic DNS updates. Both forward and reverse records are
-# updated. Multiple servers can be updated simultaneously.
+# Script to update or remove dynamic DNS records.  Both forward and reverse
+# records are handled.  Accepts an action, a MAC address, an IPv4 address and
+# a subdomain.
 #
+# Usage:
+#   puavo-update-ddns add    MAC IP SUBDOMAIN
+#   puavo-update-ddns expire MAC IP SUBDOMAIN
 #
-# CONFIGURATION
-#
-# The script uses defaults that work out-of-the-box when used on Puavo
-# LTSP bootservers and internal networks are in 10.0.0.0/8 range.
-#
-# Configuration Defaults
-#
-# domain         is read from /etc/puavo/domain
-# reverse_domain 10.in-addr.arpa
-# servers        127.0.0.1:553
-# key_name       is read from /etc/dhcp/ddns-keys/nsupdate.key
-# key            is read from /etc/dhcp/ddns-keys/nsupdate.key
+# Defaults:
+#   domain         read from /etc/puavo/domain
+#   key, key_name  read from /etc/dhcp/ddns-keys/nsupdate.key
+#   port           553
+#   reverse_domain 10.in-addr.arpa
+#   server         127.0.0.1
 #
 # The /etc/puavo-conf/scripts/setup_dns script sets up
 # /etc/bind/named.conf.local and /etc/dhcp/ddns-keys/nsupdate.key at boot.
 
+action, mac, ip, subdomain = ARGV
+
+unless ARGV.length == 4 && %w(add expire).include?(action) then
+  warn('Usage: puavo-update-ddns {add|expire} MAC IP SUBDOMAIN')
+  exit(2)
+end
+
+require 'ipaddr'
+
+begin
+  raise 'Invalid MAC address' \
+    unless mac.match?(/\A(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\z/)
+  raise 'Invalid subdomain' \
+    unless subdomain.match?(/\A[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?\z/)
+  raise 'Not an IPv4 address' unless IPAddr.new(ip).ipv4?
+rescue StandardError => e
+  warn("Invalid DDNS arguments: #{ e.message }")
+  exit(2)
+end
+
 require 'dnsruby'
 require 'net/ldap'
 require 'openssl'
+require 'syslog'
 include Dnsruby
+
+Syslog.open('puavo-update-ddns', Syslog::LOG_PID, Syslog::LOG_DAEMON)
 
 $server_puavo_domain = File.read('/etc/puavo/domain').chomp
 
@@ -49,29 +70,23 @@ def lookup_hostname_by_mac(mac)
 
   filter = Net::LDAP::Filter.equals('macAddress', mac)
 
-  begin
-    entries = ldap.search(base: "ou=Hosts,#{ base }",
-                          filter: filter,
-                          attributes: ['cn'])
-    unless entries then
-      warn("LDAP search failed: #{ ldap.get_operation_result.message }")
-      return nil
-    end
-  rescue Net::LDAP::Error, SystemCallError => e
-    warn("LDAP connection failed: #{ e.message }")
-    return nil
-  end
+  entries = ldap.search(base: "ou=Hosts,#{ base }",
+                        filter: filter,
+                        attributes: ['cn'])
+
+  raise "LDAP search failed for MAC #{ mac }: " \
+        "#{ ldap.get_operation_result.message }" \
+    unless entries
 
   entry = entries.first
   entry ? entry[:cn].first : nil
 end
 
-type, mac, ip, subdomain = *ARGV
-
 config = {
-  'domain'          => $server_puavo_domain,
-  'reverse_domain'  => '10.in-addr.arpa',
-  'servers'         => [ '127.0.0.1:553' ],
+  'domain'         => $server_puavo_domain,
+  'port'           => 553,
+  'reverse_domain' => '10.in-addr.arpa',
+  'server'         => '127.0.0.1',
 }
 
 tmp = File.read('/etc/dhcp/ddns-keys/nsupdate.key')
@@ -82,64 +97,58 @@ if /secret "(.*?)"/.match(tmp) then
   config['key'] = $1
 end
 
-if type.eql?('mac') then
-  mac = mac.split(':').map {|x|
-    if x.length == 1
-      "0#{x}"
-    else
-      x
-    end
-  }.join(':')
+exitstatus = 0
 
+begin
   hostname = lookup_hostname_by_mac(mac)
-
-  if !hostname then
-    puts("No name for mac #{ mac }")
-    exit 0
+  unless hostname then
+    Syslog.info("No hostname in LDAP for MAC #{ mac } (#{ ip })")
+    Syslog.close()
+    exit(0)
   end
-elsif type.eql?('hostname') then
-  hostname = mac
-else
-  raise("type should be either 'hostname' or 'mac'")
+rescue StandardError => e
+  Syslog.err("LDAP lookup failed for MAC #{ mac } (#{ ip }): " \
+             "#{ e.class }: #{ e.message }")
+  Syslog.close()
+  exit(1)
 end
 
 fqdn = "#{ hostname }.#{ subdomain }.#{ $server_puavo_domain }"
 
-# Loop through all servers and update the A and reverse PTR records.
-# The records are first deleted and then added.
+begin
+  resolver = Dnsruby::Resolver.new({ :nameserver => config['server'] })
+  resolver.port = config['port']
+  resolver.tsig = config['key_name'], config['key']
 
-exitstatus = 0
+  update = Dnsruby::Update.new(config['domain'])
+  update_reverse = Dnsruby::Update.new(config['reverse_domain'])
+  in_addr = "#{ ip.split('.').reverse.join('.') }.in-addr.arpa"
 
-config['servers'].each do |url|
-  begin
-    port = 53
-    server = url
-
-    if /(.*):(\d+)/.match(url) then
-      server = $1
-      port = Integer($2)
-    end
-
-    resolver = Dnsruby::Resolver.new({ :nameserver => server })
-    resolver.port = (port)
-    resolver.tsig = config['key_name'], config['key']
-
-    update = Dnsruby::Update.new(config['domain'])
+  if action == 'expire' then
+    # Delete only the exact records associated with the expired lease.
+    update.delete(fqdn, 'A', ip)
+    update_reverse.delete(in_addr, 'PTR', "#{ fqdn }.")
+  else
     update.delete(fqdn, 'A')
     update.add(fqdn, 'A', 60, ip)
-
-    update_reverse = Dnsruby::Update.new(config['reverse_domain'])
-    in_addr = "#{ ip.split('.').reverse.join('.') }.in-addr.arpa"
-
     update_reverse.delete(in_addr)
     update_reverse.add(in_addr, 'PTR', 60, "#{ fqdn }.")
-
-    resolver.send_message(update)
-    resolver.send_message(update_reverse)
-  rescue StandardError => e
-    warn("Update to url '#{ url }' failed: #{ e.message }")
-    exitstatus = 1
   end
+
+  resolver.send_message(update)
+  resolver.send_message(update_reverse)
+
+  if action == 'expire' then
+    Syslog.info("DDNS expiration cleanup: #{ fqdn } -> #{ ip } (MAC #{ mac })")
+  else
+    Syslog.info("DDNS updated: #{ fqdn } -> #{ ip } (MAC #{ mac })")
+  end
+rescue StandardError => e
+  Syslog.err("DDNS update failed for #{ fqdn } -> #{ ip }: " \
+             "#{ e.class }: #{ e.message }")
+  exitstatus = 1
 end
+
+Syslog.close()
 
 exit(exitstatus)
