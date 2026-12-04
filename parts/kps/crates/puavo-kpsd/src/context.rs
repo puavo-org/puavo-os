@@ -1,4 +1,7 @@
-use std::{sync::Mutex, time::Duration};
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use puavo_hsm::{
     HsmSessionError,
@@ -18,7 +21,7 @@ pub struct DaemonContext {
     config: KpsConfig,
 
     /// HSM session pool
-    hsm_session_pool: Mutex<Option<HsmSessionPool>>,
+    hsm_session_pool: Arc<Mutex<Option<HsmSessionPool>>>,
 }
 
 impl DaemonContext {
@@ -27,7 +30,7 @@ impl DaemonContext {
     /// Returns:
     /// New daemon context instance
     pub fn new(config: KpsConfig) -> Result<Self, HsmSessionError> {
-        Ok(Self { config, hsm_session_pool: Mutex::new(None) })
+        Ok(Self { config, hsm_session_pool: Arc::new(Mutex::new(None)) })
     }
 
     /// Initializes the HSM session pool
@@ -38,10 +41,22 @@ impl DaemonContext {
         &self,
         pin: Zeroizing<String>,
     ) -> Result<(), Error> {
-        let session_manager = HsmSessionManager::new(
+        // An unusable token returns the daemon to the uninitialized state.
+        let hsm_session_pool = Arc::downgrade(&self.hsm_session_pool);
+        let uninitialize = move || {
+            let Some(hsm_session_pool) = hsm_session_pool.upgrade() else {
+                return;
+            };
+            if let Ok(mut hsm_session_pool) = hsm_session_pool.lock() {
+                *hsm_session_pool = None;
+            }
+        };
+
+        let mut session_manager = HsmSessionManager::new(
             self.config.hsm.module_path.clone(),
             self.config.hsm.token_label.clone(),
             pin,
+            Box::new(uninitialize),
         );
 
         // Verify the PIN with a single session before building the pool
