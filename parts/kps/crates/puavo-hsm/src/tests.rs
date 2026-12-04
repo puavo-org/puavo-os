@@ -2,6 +2,7 @@ use std::sync::OnceLock;
 use std::{path::Path, vec};
 
 use cryptoki::session::UserType;
+use cryptoki::slot::Slot;
 use cryptoki::types::AuthPin;
 
 use crate::{
@@ -83,43 +84,56 @@ fn ensure_test_token_exists() -> Result<(), HsmSessionError> {
 
     // Token does not exist, create it via PKCS#11 API
     tracing::debug!("Creating test token '{}'", TEST_TOKEN_LABEL);
-    initialize_test_token_via_pkcs11()?;
+    initialize_test_token_via_pkcs11(TEST_TOKEN_LABEL)?;
 
     Ok(())
 }
 
-/// Initialize the test token using PKCS#11 API
+/// Initialize the test token with the label using PKCS#11 API, again
+/// when it exists
 ///
 /// Errors:
 /// Returns error if token initialization fails
-fn initialize_test_token_via_pkcs11() -> Result<(), HsmSessionError> {
+pub(crate) fn initialize_test_token_via_pkcs11(
+    label: &str,
+) -> Result<Slot, HsmSessionError> {
     let module_path = Path::new(DEFAULT_SOFTWARE_MODULE);
     let pkcs11 = pkcs11(module_path);
 
-    // Find a free slot (one without an initialized token)
+    // Find the slot of the token, or else a free slot
     let all_slots = pkcs11
         .get_all_slots()
         .map_err(HsmSessionError::InitializationFailed)?;
 
-    let free_slot = all_slots
-        .iter()
-        .find(|slot| {
-            pkcs11
-                .get_token_info(**slot)
-                .map(|info| !info.token_initialized())
-                .unwrap_or(true)
+    let labelled_slot = all_slots.iter().find(|slot| {
+        pkcs11
+            .get_token_info(**slot)
+            .map(|info| {
+                info.token_initialized() && info.label().trim() == label
+            })
+            .unwrap_or(false)
+    });
+
+    let token_slot = labelled_slot
+        .or_else(|| {
+            all_slots.iter().find(|slot| {
+                pkcs11
+                    .get_token_info(**slot)
+                    .map(|info| !info.token_initialized())
+                    .unwrap_or(true)
+            })
         })
         .ok_or(HsmSessionError::NoFreeSlots)?;
 
     // Initialize the token with SO PIN and label
     let so_pin = AuthPin::new(DEFAULT_PIN.to_string());
     pkcs11
-        .init_token(*free_slot, &so_pin, TEST_TOKEN_LABEL)
+        .init_token(*token_slot, &so_pin, label)
         .map_err(HsmSessionError::InitializationFailed)?;
 
     // Open a session and set the user PIN
     let session = pkcs11
-        .open_rw_session(*free_slot)
+        .open_rw_session(*token_slot)
         .map_err(HsmSessionError::SessionOpenFailed)?;
 
     session
@@ -135,9 +149,9 @@ fn initialize_test_token_via_pkcs11() -> Result<(), HsmSessionError> {
 
     tracing::debug!(
         "Test token '{}' initialized successfully via PKCS#11",
-        TEST_TOKEN_LABEL
+        label
     );
-    Ok(())
+    Ok(*token_slot)
 }
 
 pub struct TestHsmSession {
