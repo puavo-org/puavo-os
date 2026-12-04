@@ -1,4 +1,5 @@
 use std::ffi::CString;
+use std::fs;
 use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::ptr;
@@ -55,6 +56,33 @@ pub trait BlockDevice {
         Ok(child_block_devices)
     }
 
+    /// Find the first device that matches among the partitions of this
+    /// device and the devices the kernel built on them, such as RAID arrays,
+    /// and theirs in turn. The partitions themselves are tried first.
+    fn find_stacked_device(
+        &self,
+        matches: &dyn Fn(&Device) -> bool,
+    ) -> io::Result<Option<Device>> {
+        let mut stacked_devices = self.child_block_devices()?;
+        stacked_devices.extend(holders(&self.block_device()));
+
+        if let Some(device) =
+            stacked_devices.iter().find(|device| matches(device))
+        {
+            return Ok(Some(device.clone()));
+        }
+
+        for device in stacked_devices {
+            let found =
+                GenericBlockDevice::new(device).find_stacked_device(matches)?;
+            if found.is_some() {
+                return Ok(found);
+            }
+        }
+
+        Ok(None)
+    }
+
     /// Mount this block device at `mountpoint` using the specified filesystem type.
     ///
     /// Parameters:
@@ -91,4 +119,17 @@ pub trait BlockDevice {
 
         if result == 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
     }
+}
+
+/// Return the devices the kernel built on a device, such as the RAID array a
+/// partition is a member of, from its holders directory in sysfs.
+pub fn holders(device: &Device) -> Vec<Device> {
+    let Ok(entries) = fs::read_dir(device.syspath().join("holders")) else {
+        return Vec::new();
+    };
+
+    entries
+        .filter_map(|entry| fs::canonicalize(entry.ok()?.path()).ok())
+        .filter_map(|syspath| Device::from_syspath(&syspath).ok())
+        .collect()
 }
