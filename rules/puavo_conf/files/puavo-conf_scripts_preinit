@@ -65,6 +65,7 @@ setup_grub_default
 setup_superusers
 setup_chromium
 setup_veyon
+setup_wireshark
 setup_exec_restrictions
 setup_systemd
 setup_dockerd

@@ -1,0 +1,7 @@
+{
+  "puavo.desktop.wireshark.capture_access": {
+    "default": "root",
+    "description": "who may capture packets with Wireshark: root or group:NAME (group name or numeric GID)",
+    "typehint": "string"
+  }
+}

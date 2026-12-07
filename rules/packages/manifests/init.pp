@@ -485,7 +485,8 @@ class packages {
     [ 'amtterm'
     , 'etherwake'
     , 'nload'
-    , 'usb-modeswitch-data' ]:
+    , 'usb-modeswitch-data'
+    , 'wireshark' ]:
       tag => [ 'tag_network', 'tag_debian_desktop', ];
 
     [ 'calibre'
