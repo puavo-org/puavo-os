@@ -1,0 +1,17 @@
+#!/bin/sh
+
+set -eu
+
+interface="${1:-}"
+action="${2:-}"
+
+case "$interface" in
+  ''|lo) exit 0 ;;
+esac
+
+case "$action" in
+  up|vpn-up) ;;
+  *) exit 0  ;;
+esac
+
+exec /usr/lib/puavo-ltsp-client/puavo-sync-time "$interface"

@@ -1,0 +1,37 @@
+#!/bin/sh
+
+set -eu
+
+iface=${1:-}
+
+(
+  sleep 2
+
+  flock -nx 9 || exit 0
+
+  sync_done=false
+
+  case "$iface" in
+    vpn*)
+      ntp_server=$(awk '$1 == "server" { print $2; exit(0) }' \
+                     /etc/openntpd/ntpd.conf)
+      if [ -n "$ntp_server" ]; then
+        if ntpdig -Ss -M 10000 "$ntp_server"; then
+          sync_done=true
+        fi
+      fi
+      ;;
+  esac
+
+  if ! $sync_done; then
+    fallback_ntp_servers='
+      0.debian.pool.ntp.org 1.debian.pool.ntp.org
+      2.debian.pool.ntp.org 3.debian.pool.ntp.org
+    '
+    for ntp_server in $fallback_ntp_servers; do
+      if ntpdig -Ss -M 10000 "$ntp_server"; then
+        break
+      fi
+    done
+  fi
+) 9>/run/lock/puavo-sync-time.lock &

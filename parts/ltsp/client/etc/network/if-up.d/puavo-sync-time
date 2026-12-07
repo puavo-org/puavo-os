@@ -8,42 +8,16 @@ if [ "${ADDRFAM:-}" != 'inet' ]; then
   exit 0
 fi
 
-if [ "${IFACE:-}" = 'lo' -o "${IFACE:-}" = '--all' ]; then
-  # skip these interfaces
-  exit 0
-fi
+# skip these interfaces
+case "${IFACE:-}" in
+  ''|lo|--all)
+    exit 0
+    ;;
+esac
 
 if [ "${PHASE:-}" != 'post-up' ]; then
   # run when interface gets up
   exit 0
 fi
 
-(
-  sync_done=false
-
-  sleep 2
-
-  case "${IFACE:-}" in
-    vpn*)
-      ntp_server=$(awk '$1 == "server" { print $2; exit(0) }' \
-                     /etc/openntpd/ntpd.conf)
-      if [ -n "$ntp_server" ]; then
-        if ntpdig -Ss -M 10000 "$ntp_server"; then
-          sync_done=true
-        fi
-      fi
-      ;;
-  esac
-
-  if ! $sync_done; then
-    fallback_ntp_servers='
-      0.debian.pool.ntp.org 1.debian.pool.ntp.org
-      2.debian.pool.ntp.org 3.debian.pool.ntp.org
-    '
-    for ntp_server in $fallback_ntp_servers; do
-      if ntpdig -Ss -M 10000 "$ntp_server"; then
-        break
-      fi
-    done
-  fi
-) &
+exec /usr/lib/puavo-ltsp-client/puavo-sync-time "$IFACE"
