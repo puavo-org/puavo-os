@@ -79,6 +79,7 @@ class packages {
     , 'nagios-plugins-contrib'
     , 'nginx'
     , 'openbsd-inetd'
+    , 'openntpd'
     , 'policykit-1'
     , 'polkitd-pkla'
     , 'python3-numpy'

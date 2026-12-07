@@ -20,6 +20,7 @@ class image::bundle::basic {
   include ::nginx
   include ::nightly_updates
   include ::nss
+  include ::openntpd
   include ::packages
   include ::pam
   include ::plymouth
