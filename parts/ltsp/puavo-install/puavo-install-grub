@@ -1359,7 +1359,10 @@ fi
 common_kernel_arguments="root=${puavo_partition_dev} puavo.image.path=\"\${imagepath}\""
 
 case "$hosttype" in
-  bootserver|diskinstaller|preinstalled|wirelessaccesspoint)
+  bootserver)
+    puavo_kernel_arguments="nosplash ${common_kernel_arguments} rd.auto=1 rd.luks=0 rd.lvm=0 rd.dm=0"
+    ;;
+  diskinstaller|preinstalled|wirelessaccesspoint)
     puavo_kernel_arguments="nosplash ${common_kernel_arguments}"
     ;;
   exam)
