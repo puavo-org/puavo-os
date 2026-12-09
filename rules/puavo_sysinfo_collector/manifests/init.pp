@@ -20,10 +20,12 @@ class puavo_sysinfo_collector {
                  , Package['systemd'] ],
       source  => 'puppet:///modules/puavo_sysinfo_collector/puavo-sysinfo-collector.service';
 
+    # require "wtmpdb" for the "last"-command
     '/usr/sbin/puavo-sysinfo-collector':
       mode    => '0755',
       require => [ File['/etc/dbus-1/system.d/org.puavo.sysinfo.conf']
-                 , Package['ruby-sys-proctable'] ],
+                 , Package['ruby-sys-proctable']
+                 , Package['wtmpdb'] ],
       source  => 'puppet:///modules/puavo_sysinfo_collector/puavo-sysinfo-collector';
   }
 
@@ -46,5 +48,9 @@ class puavo_sysinfo_collector {
       source  => 'puppet:///modules/puavo_sysinfo_collector/puavo-send-sysinfo-to-puavo';
   }
 
-  Package <| title == "ruby-sys-proctable" or title == systemd |>
+  Package <|
+       title == "ruby-sys-proctable"
+    or title == systemd
+    or title == wtmpdb
+  |>
 }
