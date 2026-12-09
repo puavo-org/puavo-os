@@ -34,6 +34,7 @@ class image::bundle::basic {
   include ::users
   include ::use_urandom
   include ::woeusb
+  include ::wtmpdb
   include ::zram_configuration
 
   Package <| title == ltsp-client
