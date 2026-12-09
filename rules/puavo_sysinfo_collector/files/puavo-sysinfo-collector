@@ -467,11 +467,11 @@ class SysInfo
   end
 
   def update_login_info
-    last_output = %x(last -n 1 --time-format iso -w 1 :1 :2 :3 :4 :5 :6 :7 :9)
+    last_output = %x(last -n 1 --time-format iso -w tty1 tty2 tty3 tty4)
     login_line = last_output.split("\n").first
     return unless login_line
 
-    uid, _, _, timestamp = *login_line.split
+    uid, _, timestamp = *login_line.split
 
     @data[:logins] = {
       :last => { :uid => uid, :timestamp => timestamp },
