@@ -3,6 +3,7 @@
 
 class puavo_sysinfo_collector {
   include ::packages
+  include ::wtmpdb
 
   # sysinfo collector files
   file {

@@ -1,0 +1,7 @@
+/var/log/wtmp.db {
+    missingok
+    yearly
+    create 0640 root adm
+    nocompress
+    rotate 4
+}
