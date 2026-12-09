@@ -9,7 +9,6 @@ update_puavoconf_values
 mount_extended_boot_partition
 setup_certs
 correct_file_ownership
-handle_utmp_logs
 setup_hostname
 sync_clock_from_server
 map_special_puavoconf_values
