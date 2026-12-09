@@ -2,14 +2,11 @@
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);
 
-# Load the logo image and center it on the screen.
+# Load the logo image.
 logo.image = Image("logo.png");
 logo.sprite = Sprite(logo.image);
 logo.width = logo.image.GetWidth();
 logo.height = logo.image.GetHeight();
-logo.x = Window.GetX() + Window.GetWidth() / 2 - logo.width / 2;
-logo.y = Window.GetY() + Window.GetHeight() / 2 - logo.height / 2;
-logo.sprite.SetPosition(logo.x, logo.y, 1000);
 logo.sprite.SetOpacity(1);
 
 # Load the dot images and compute the geometry for the indicator row below the logo.
@@ -20,21 +17,27 @@ progress.dot_height = progress.dot_off.GetHeight();
 progress.dot_spacing = progress.dot_width * 1.1;
 progress.count = 5;
 progress.width = progress.dot_width * progress.count;
-progress.x = Window.GetX() + Window.GetWidth() / 2 - progress.width / 2;
-progress.y = logo.y + logo.height + (logo.height / 4);
 
 # Create the dot sprites once, and then animate by switching opacity.
 fun initialize_progress_dots() {
 	for (i = 0; i < progress.count; i++) {
 		progress.dots_off[i].sprite = Sprite(progress.dot_off);
-		progress.dots_off[i].x = progress.x + i * progress.dot_spacing;
-		progress.dots_off[i].sprite.SetPosition(progress.dots_off[i].x, progress.y, 1000);
 		progress.dots_off[i].sprite.SetOpacity(1);
 
 		progress.dots_on[i].sprite = Sprite(progress.dot_on);
+		progress.dots_on[i].sprite.SetOpacity(0);
+	}
+
+	place_progress_dots();
+}
+
+fun place_progress_dots() {
+	for (i = 0; progress.dots_off[i]; i++) {
+		progress.dots_off[i].x = progress.x + i * progress.dot_spacing;
+		progress.dots_off[i].sprite.SetPosition(progress.dots_off[i].x, progress.y, 1000);
+
 		progress.dots_on[i].x = progress.dots_off[i].x;
 		progress.dots_on[i].sprite.SetPosition(progress.dots_on[i].x, progress.y, 10000);
-		progress.dots_on[i].sprite.SetOpacity(0);
 	}
 }
 
@@ -66,15 +69,17 @@ global.last_dot_update = NULL;
 global.dots_switched = 0;
 global.dots_on = 1;
 
-# Place boot messages under the dots so they do not overlap the logo.
+# Boot messages go under the dots so they do not overlap the logo.
 message_sprite = Sprite();
-message.y = progress.y + progress.dot_height + 48;
 
 fun display_message_callback(text) {
-	local.text_image;
-	text_image = Image.Text(text, 1, 1, 1);
-	message_sprite.SetImage(text_image);
-	message.x = Window.GetX() + Window.GetWidth() / 2 - text_image.GetWidth() / 2;
+	message.image = Image.Text(text, 1, 1, 1);
+	message_sprite.SetImage(message.image);
+	place_message();
+}
+
+fun place_message() {
+	message.x = Window.GetX() + Window.GetWidth() / 2 - message.image.GetWidth() / 2;
 	message_sprite.SetPosition(message.x, message.y, 10000);
 }
 
@@ -141,20 +146,22 @@ overlay_sprite = Sprite();
 overlay.margin = 24;
 
 fun show_overlay(text) {
-	local.text_image;
-
 	if (text == "") {
 		overlay_sprite.SetOpacity(0);
 		return;
 	}
 
-	text_image = Image.Text(text, 1, 1, 1);
-	overlay_sprite.SetImage(text_image);
+	overlay.image = Image.Text(text, 1, 1, 1);
+	overlay_sprite.SetImage(overlay.image);
+	place_overlay();
+	overlay_sprite.SetOpacity(1);
+}
+
+fun place_overlay() {
 	overlay_sprite.SetPosition(
-		Window.GetX() + Window.GetWidth() - text_image.GetWidth()
+		Window.GetX() + Window.GetWidth() - overlay.image.GetWidth()
 			- overlay.margin,
 		Window.GetY() + overlay.margin, 10000);
-	overlay_sprite.SetOpacity(1);
 }
 
 # Commands arrive on the status channel as "<command>:<argument>". Every
@@ -203,10 +210,7 @@ fun input_dialog_setup(prompt) {
 
 	# Input field
 	field.sprite = Sprite(field.image);
-	field.x = Window.GetX() + Window.GetWidth() / 2 - field.image.GetWidth() / 2;
-	field.y = dialog.prompt.y + dialog.prompt.image.GetHeight() + 10;
 	field.z = 10000;
-	field.sprite.SetPosition(field.x, field.y, field.z);
 
 	# Input field value
 	field_value.sprite = Sprite();
@@ -215,6 +219,13 @@ fun input_dialog_setup(prompt) {
 	global.dialog.field_value = field_value;
 	global.dialog.bullet_image = bullet_image;
 	input_dialog_opacity(1);
+}
+
+# The input field sits under the prompt.
+fun place_input_field() {
+	dialog.field.x = Window.GetX() + Window.GetWidth() / 2 - dialog.field.image.GetWidth() / 2;
+	dialog.field.y = dialog.prompt.y + dialog.prompt.image.GetHeight() + 10;
+	dialog.field.sprite.SetPosition(dialog.field.x, dialog.field.y, dialog.field.z);
 }
 
 fun input_dialog_opacity(opacity) {
@@ -248,11 +259,12 @@ fun input_dialog_bullets(bullet_count) {
 	for (i = 0; dialog.bullets[i] || i < bullet_count; i++) {
 		if (!dialog.bullets[i]) {
 			dialog.bullets[i].sprite = Sprite(dialog.bullet_image);
-			dialog.bullets[i].x = bullets_x + i * bullet_stride;
-			dialog.bullets[i].y = bullet_y;
-			dialog.bullets[i].z = dialog.field.z + 1;
-			dialog.bullets[i].sprite.SetPosition(dialog.bullets[i].x, dialog.bullets[i].y, dialog.bullets[i].z);
 		}
+
+		dialog.bullets[i].x = bullets_x + i * bullet_stride;
+		dialog.bullets[i].y = bullet_y;
+		dialog.bullets[i].z = dialog.field.z + 1;
+		dialog.bullets[i].sprite.SetPosition(dialog.bullets[i].x, dialog.bullets[i].y, dialog.bullets[i].z);
 
 		if (i < bullet_count) {
 			dialog.bullets[i].sprite.SetOpacity(1);
@@ -293,6 +305,7 @@ fun display_password_input(prompt, bullet_count) {
 	}
 
 	input_dialog_prompt(prompt);
+	place_input_field();
 	input_dialog_field_value("");
 	input_dialog_bullets(bullet_count);
 }
@@ -305,6 +318,7 @@ fun display_question_input(prompt, value) {
 	}
 
 	input_dialog_prompt(prompt);
+	place_input_field();
 	input_dialog_field_value(value);
 	input_dialog_bullets(0);
 }
@@ -334,6 +348,28 @@ fun display_normal_callback() {
 }
 
 Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+# Place every element from the current window size.
+fun place_elements() {
+	logo.x = Window.GetX() + Window.GetWidth() / 2 - logo.width / 2;
+	logo.y = Window.GetY() + Window.GetHeight() / 2 - logo.height / 2;
+	logo.sprite.SetPosition(logo.x, logo.y, 1000);
+
+	progress.x = Window.GetX() + Window.GetWidth() / 2 - progress.width / 2;
+	progress.y = logo.y + logo.height + (logo.height / 4);
+	place_progress_dots();
+
+	global.message.y = progress.y + progress.dot_height + 48;
+	place_message();
+
+	place_overlay();
+}
+
+place_elements();
+
+# Plymouth replaces the display when the graphics driver takes over from
+# the firmware framebuffer, and the window then gets a new size.
+Plymouth.SetDisplayHotplugFunction(place_elements);
 
 # Plymouth may ask us to refresh the screen. Update positions and visibility.
 fun refresh_callback() {
