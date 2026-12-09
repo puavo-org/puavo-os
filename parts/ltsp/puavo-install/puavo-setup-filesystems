@@ -915,7 +915,7 @@ module DiskHandler
   end
 
   def self.request_pin_enrollment(fs_conf)
-    puts 'Requesting PIN enrollment on next boot...'
+    puts 'Requesting PIN enrollment...'
     run('/usr/lib/puavo-ltsp-install/puavo-change-unlock-pin')
   end
 
@@ -1254,6 +1254,10 @@ module QueryDiskInfo
       # If a caller chose the preset on the command line, stop right here.
       exit(1) if UI::forced?(UI::EncryptionPresetPrompt)
       return DiskHandler::EncryptionPresets['none'].clone
+    end
+
+    if encryption['request_pin'] then
+      puts 'The PIN is asked at the first boot after the installation.'
     end
 
     if encryption['policy']
