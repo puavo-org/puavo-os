@@ -881,11 +881,11 @@ install_legacy_grub() {
 
   if ! grub_msg=$(grub-install --boot-directory="$boot_dir" \
                     --target=i386-pc "$grubdev" 3>&- 4>&- 5>&- 2>&1); then
-    log err "Grub (MBR) installation to ${grubdev} failed: ${grub_msg}"
+    log err "failed to install GRUB for BIOS boot to ${grubdev}: ${grub_msg}"
     return 1
   fi
 
-  log info "Grub (MBR) installation to ${grubdev} was OK."
+  log info "installed GRUB for BIOS boot to ${grubdev}"
 
   return 0
 }
@@ -908,12 +908,12 @@ write_grub_version() {
   output_file=$1
   new_grub_version=$(grub-install --version | awk '{ print $3 }')
   if [ -z "$new_grub_version" ]; then
-    log err 'could not determine new grub version'
+    log err 'failed to read the version of the new GRUB'
     exitstatus=1
   else
     printf "%s\n" "$new_grub_version" > "${output_file}.tmp"
     mv "${output_file}.tmp" "$output_file"
-    log notice "Grub version ${new_grub_version} has been installed"
+    log notice "installed GRUB version ${new_grub_version}"
   fi
 }
 
@@ -973,7 +973,7 @@ place_uki_bootloaders() {
   case "$architecture" in
     x86_64) place_uki_bootloaders_x86_64 "$efi_mountpoint" ;;
     *)
-      log err "no UKI bootloaders known for architecture ${architecture}"
+      log err "no UKI bootloaders are known for architecture ${architecture}"
       return 1
       ;;
   esac
@@ -988,11 +988,11 @@ place_uki_bootloaders_x86_64() {
   slab_signed='/usr/lib/slab/slabx64.efi.signed'
 
   [ -f "$grub_signed" ] || {
-    log err "signed GRUB binary not found at ${grub_signed}"
+    log err "failed to find the signed GRUB binary at ${grub_signed}"
     return 1
   }
   [ -f "$slab_signed" ] || {
-    log err "signed slab binary not found at ${slab_signed}"
+    log err "failed to find the signed SLAB binary at ${slab_signed}"
     return 1
   }
 
@@ -1003,12 +1003,12 @@ place_uki_bootloaders_x86_64() {
 
   grub_version=$(grub-install --version | awk '{ print $3 }')
   if [ -z "$grub_version" ]; then
-    log err 'could not determine the GRUB version'
+    log err 'failed to read the GRUB version'
     return 1
   fi
   slab_version=$(cat /usr/lib/slab/version 2>/dev/null)
   if [ -z "$slab_version" ]; then
-    log err 'could not determine the slab version'
+    log err 'failed to read the SLAB version'
     return 1
   fi
 
@@ -1020,9 +1020,9 @@ place_uki_bootloaders_x86_64() {
       || return 1
     write_version_record "${grub_directory}/version" "$grub_version" \
       || return 1
-    log notice "GRUB version ${grub_version} has been installed"
+    log notice "installed GRUB version ${grub_version}"
   else
-    log notice "keeping the newer GRUB on the EFI partition"
+    log notice "kept the newer GRUB on the EFI partition"
   fi
 
   if update_allowed "$slab_version" "${puavo_directory}/slab.version"; then
@@ -1032,9 +1032,9 @@ place_uki_bootloaders_x86_64() {
       || return 1
     write_version_record "${puavo_directory}/slab.version" "$slab_version" \
       || return 1
-    log notice "slab version ${slab_version} has been installed"
+    log notice "installed SLAB version ${slab_version}"
   else
-    log notice "keeping the newer slab on the EFI partition"
+    log notice "kept the newer SLAB on the EFI partition"
   fi
 
   return 0
@@ -1061,9 +1061,9 @@ remove_boot_entries_with_label() {
 
     [ "$entry_label" = "$label" ] || continue
 
-    log info "removing old boot entry ${number} (${label})"
+    log info "removing the old boot entry ${number} (${label})"
     efibootmgr --quiet --delete-bootnum --bootnum "$number" \
-      || log warn "failed to remove old boot entry ${number}"
+      || log warn "failed to remove the old boot entry ${number}"
   done
 }
 
@@ -1104,12 +1104,12 @@ create_slab_boot_entry() {
   partition=$(cat "/sys/class/block/$(basename "$efi_devpath")/partition" \
 	      2>/dev/null)
   if [ -z "$partition" ]; then
-    log err "failed to determine EFI partition number for ${efi_devpath}"
+    log err "failed to read the partition number of ${efi_devpath}"
     return 1
   fi
 
   if slab_boot_entry_is_first "$efi_devpath" "$label"; then
-    log info "boot entry ${label} already first in the boot order, keeping it"
+    log info "kept the boot entry ${label} because it is already first in the boot order"
     return 0
   fi
 
@@ -1133,20 +1133,20 @@ install_uki_bootloader() {
   boot_entry=$5
 
   if ! place_uki_bootloaders /boot/efi; then
-    log err "failed to place UKI EFI bootloaders for ${grubdev}"
+    log err "failed to place the UKI bootloaders on the EFI partition of ${grubdev}"
     return 1
   fi
 
   if [ "$vgname" != 'puavoinstaller' ] && [ "$boot_entry" = 'create' ]; then
     if ! create_slab_boot_entry "$grubdev" "$efi_devpath" 'puavo'; then
-      log err "failed to create slab boot entry for ${grubdev}"
+      log err "failed to create the SLAB boot entry for ${grubdev}"
       return 1
     fi
   fi
 
   install_puavo_grub_files_to_efi_partition "$boot_dir" && \
   copy_grub_environment || {
-    log err "failed to install UKI files to EFI partition"
+    log err "failed to install the UKI files to the EFI partition"
     return 1
   }
 
@@ -1169,7 +1169,7 @@ install_efi_grub() {
     || true
 
   if ! mount_efi_partition "$efi_devpath"; then
-    log err "could not mount /boot/efi from ${efi_devpath}"
+    log err "failed to mount ${efi_devpath} at /boot/efi"
     return 1
   fi
 
@@ -1190,14 +1190,14 @@ install_efi_grub() {
     if ! grub_msg=$(grub-install --boot-directory="$boot_dir" \
                       $grub_efi_arguments "$grubdev" \
                       3>&- 4>&- 5>&- 2>&1); then
-      log err "Grub (UEFI) installation to ${grubdev} failed: ${grub_msg}"
+      log err "failed to install GRUB for UEFI boot to ${grubdev}: ${grub_msg}"
       status=1
     fi
   fi
 
   umount /boot/efi || true
 
-  [ "$status" -eq 0 ] && log info "Grub (UEFI) installation to ${grubdev} was OK."
+  [ "$status" -eq 0 ] && log info "installed the UEFI bootloaders to ${grubdev}"
   return $status
 }
 
@@ -1215,7 +1215,7 @@ EOF
   exit 1
 }
 
-log notice 'starting to update Grub'
+log notice 'updating GRUB'
 
 exitstatus=0
 
@@ -1247,18 +1247,18 @@ done
 if [ "$vgname" != 'puavo' ] && \
    [ "$vgname" != 'puavoexam' ] && \
    [ "$vgname" != 'puavoinstaller' ]; then
-  echo "vgname should be 'puavo', 'puavoexam' or 'puavoinstaller'" >&2
+  echo "--vgname must be 'puavo', 'puavoexam' or 'puavoinstaller'" >&2
   usage
   exit 1
 fi
 
 if [ ! -d "$images_dir" ]; then
-  log err "'${images_dir}' is not a directory"
+  log err "--images-dir '${images_dir}' is not a directory"
   exit 1
 fi
 
 if [ -z "$hosttype" ]; then
-  log err 'hosttype is not set'
+  log err 'the host type is not set'
   exit 1
 fi
 
@@ -1276,7 +1276,7 @@ else
   diskdev=$(lookup_puavo_vg_diskdev "$vgname")
 fi
 if [ -z "$diskdev" ]; then
-  log err "could not find the disk device where volume group '${vgname}' is"
+  log err "failed to find the disk of the volume group '${vgname}'"
   exit 1
 fi
 
@@ -1306,7 +1306,7 @@ case "$diskdev" in
   /dev/md*)
     grub_target_devices=$(find_grub_target_devices_on_raid "$diskdev")
     if [ -z "$grub_target_devices" ]; then
-      log err 'could not find Grub target devices on RAID configuration'
+      log err 'failed to find the GRUB target devices of the RAID'
       exit 1
     fi
     ;;
@@ -1326,7 +1326,7 @@ if [ -n "$btrfs_diskdev" ]; then
   puavo_images_btrfs_label="$vgname"
   if ! puavo_partition_dev="$(lookup_puavo_btrfs_partdev "$btrfs_diskdev" \
                                 "$puavo_images_btrfs_label")"; then
-    log err 'could not find puavo btrfs partition device UUID'
+    log err 'failed to find the UUID of the puavo btrfs partition'
     exit 1
   fi
   puavo_partition_grub_overlays='(${puavobtrfsdev})/imageoverlays'
@@ -1372,7 +1372,7 @@ case "$hosttype" in
     puavo_kernel_arguments="quiet loglevel=3 splash ${common_kernel_arguments} preempt=full"
     ;;
   *)
-    log err "hosttype '${hosttype}' is not supported"
+    log err "the host type '${hosttype}' is not supported"
     exit 1
     ;;
 esac
@@ -1381,7 +1381,7 @@ install_puavo_grub_files_to_efi_partition() {
   boot_dir=$1
 
   cp -r /boot/grub "$boot_dir" || (
-    log err "failed to copy Grub files to boot directory ${boot_dir}"
+    log err "failed to copy the GRUB files to the boot directory ${boot_dir}"
     return 1
   )
 }
@@ -1391,7 +1391,7 @@ if [ "${UKI_MODE:-}" = "1" ]; then
   # For example, the GRUB environment is written there and then
   # copied to all EFI partitions.
   mkdir -p "$boot_dir"/grub || (
-    log err "failed to create boot directory at ${boot_dir}/grub"
+    log err "failed to create the boot directory ${boot_dir}/grub"
     exit 1
   )
 
@@ -1403,7 +1403,7 @@ grub_cfg_path="${boot_dir}/grub/grub.cfg"
 grub_install_done=false
 
 if $only_update_config; then
-  log info 'only updating Grub configuration'
+  log info 'updating only the GRUB configuration'
 else
   # UKI-based Grub installation doesn't support legacy GRUB,
   # because we'll install the GRUB boot files on EFI partition
@@ -1412,11 +1412,11 @@ else
     # disks carry the removable loader for a manual boot.
     boot_entry='create'
     for grubdev in $grub_target_devices; do
-      log info "installing Grub to ${grubdev}"
+      log info "installing the bootloaders to ${grubdev}"
 
       efi_devpath=$(get_efi_devpath "$grubdev")
       if [ -z "$efi_devpath" ]; then
-        log err "failed to find EFI partition path for Grub device"
+        log err "failed to find the EFI partition of ${grubdev}"
         exit 1
       fi
 
@@ -1425,12 +1425,12 @@ else
         exit 1
       fi
 
-      log info "Grub installation to ${grubdev} was successful"
+      log info "finished installing the bootloaders to ${grubdev}"
       boot_entry='skip'
     done
   else
     for grubdev in $grub_target_devices; do
-      log info "installing Grub to ${grubdev}"
+      log info "installing GRUB to ${grubdev}"
 
       grub_install_attempted=false
 
@@ -1457,7 +1457,7 @@ else
         fi
       fi
 
-      log info "Grub installation to ${grubdev} was successful"
+      log info "finished installing GRUB to ${grubdev}"
     done
 
     write_grub_version "${boot_dir}/grub/version"
@@ -1466,7 +1466,7 @@ else
   grub_install_done=true
 
   if ! flush_caches; then
-    log warn 'error in flushing caches after grub installation'
+    log warn 'failed to flush the caches after the GRUB installation'
   fi
 fi
 
@@ -1548,12 +1548,12 @@ migrate_image_environments() {
 
 install_grub_configuration() {
   if cmp "$grub_cfg_path" "$tmp_grub_cfg_path" >/dev/null 2>&1; then
-    log info 'no changes to Grub configuration'
+    log info 'no changes to the GRUB configuration'
   else
     mv "$tmp_grub_cfg_path" "$grub_cfg_path"
-    log notice 'new Grub configuration has been installed'
+    log notice 'installed the new GRUB configuration'
     if ! flush_caches; then
-      log warn 'error in flushing caches after updating Grub configuration'
+      log warn 'failed to flush the caches after updating the GRUB configuration'
     fi
   fi
 
@@ -1564,18 +1564,18 @@ install_grub_configuration() {
 if [ "${UKI_MODE:-}" = "1" ]; then
   # Install the grub config to all EFI partitions
   for grubdev in $grub_target_devices; do
-    log info "updating the Grub configuration on ${grubdev}"
+    log info "updating the GRUB configuration on ${grubdev}"
 
     efi_devpath=$(get_efi_devpath "$grubdev")
     if [ -z "$efi_devpath" ]; then
-      log err "failed to find EFI partition path for Grub device"
+      log err "failed to find the EFI partition of ${grubdev}"
       exit 1
     fi
 
     # We need to mount the EFI partition, because the
     # GRUB config will be installed there
     if ! mount_efi_partition "$efi_devpath"; then
-      log err "could not mount /boot/efi from ${efi_devpath}"
+      log err "failed to mount ${efi_devpath} at /boot/efi"
       return 1
     fi
 
