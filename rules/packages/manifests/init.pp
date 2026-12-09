@@ -98,7 +98,8 @@ class packages {
     , 'shorewall'
     , 'slapd'
     , 'tpm2-tools'
-    , 'winbind' ]:
+    , 'winbind'
+    , 'wtmpdb' ]:
       tag => [ 'tag_basic', 'tag_debian_bootserver', ];
   }
 
