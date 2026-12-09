@@ -7,7 +7,6 @@ class image::bundle::basic {
   include ::extra_boot_scripts
   include ::gdm
   include ::grub
-  include ::handle_utmp_logs
   include ::hwquirks
   include ::image::bundle::core
   include ::infotv
