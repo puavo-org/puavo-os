@@ -40,6 +40,7 @@ class SysInfo
     update_functions = [
       [ :update_battery_info,    'battery information'              ],
       [ :update_benchmarks,      'benchmarks'                       ],
+      [ :update_encryption_info, 'encrypted installation info'      ],
       [ :update_extra_contents,  'extra system contents'            ],
       [ :update_facter_values,   'facter values'                    ],
       [ :update_free_space_info, 'partition free space information' ],
@@ -69,6 +70,16 @@ class SysInfo
         warn "error in updating #{ comment }: #{e}"
       end
     end
+  end
+
+  def update_encryption_info
+    cmd = [ '/usr/lib/puavo-ltsp-install/is-encrypted-install', '/images' ]
+    output, status = Open3.capture2(*cmd)
+    unless status.success? then
+      raise 'could not determine if this is an encrypted installation'
+    end
+
+    @data[:encrypted_installation] = (output.strip == 'true')
   end
 
   def update_release_info
