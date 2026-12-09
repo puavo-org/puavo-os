@@ -52,6 +52,7 @@ class SysInfo
       [ :update_memory_info,     'memory information'               ],
       [ :update_puavopkg_info,   'installed puavo-pkg information'  ],
       [ :update_release_info,    'release information'              ],
+      [ :update_secureboot_info, 'Secure Boot state'                ],
       [ :update_sku_number,      'SKU number'                       ],
       [ :update_uefi_info,       'uefi'                             ],
       [ :update_uptime,          'host uptime'                      ],
@@ -254,6 +255,17 @@ class SysInfo
 
   def update_lsusb_info
     @data[:lsusb_values] = %x(lsusb).strip.split("\n").map(&:strip)
+  end
+
+  def update_secureboot_info
+    path = '/sys/firmware/efi/efivars/' \
+             'SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c'
+    @data[:secure_boot] = nil
+    begin
+      @data[:secure_boot] = (File.binread(path, 5).getbyte(4) == 1)
+    rescue Errno::ENOENT
+      @data[:secure_boot] = false
+    end
   end
 
   def update_wifi
