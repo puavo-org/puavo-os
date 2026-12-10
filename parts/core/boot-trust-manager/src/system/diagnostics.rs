@@ -10,8 +10,7 @@ use log::{info, warn};
 use crate::system::process;
 
 /// Program that collects the diagnostics and saves them
-const MANAGER: &str =
-    "/usr/lib/puavo-ltsp-install/puavo-manage-boot-data";
+const MANAGER: &str = "/usr/lib/puavo-ltsp-install/puavo-manage-boot-data";
 
 /// EFI partition the saves go to. Saving is off until it is set.
 static EFI_MOUNTPOINT: OnceLock<PathBuf> = OnceLock::new();

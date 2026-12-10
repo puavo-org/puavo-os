@@ -194,6 +194,13 @@ impl BootTrustManager {
             let _ = display.clear();
         }
 
+        if let Err(error) = crate::configurators::disk_encryption_info::report(
+            &mut boot_vault,
+            &mut primary_partition_manager,
+        ) {
+            warn!("Failed to report disk encryption info: {error}");
+        }
+
         // Clear TPM dictionary attack lockout if we have the auth file.
         // This resets the lockout counter after configuration completes,
         // which is helpful if the device was unlocked with a recovery key
