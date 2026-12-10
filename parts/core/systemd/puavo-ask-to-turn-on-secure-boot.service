@@ -1,0 +1,16 @@
+[Unit]
+Description=Puavo question to turn on Secure Boot
+# Only encrypted installations, which open their root as /dev/mapper/root,
+# ask. A preinstalled host gets its Secure Boot keys in the final install.
+ConditionPathExists=/dev/mapper/root
+ConditionSecurity=!uefi-secureboot
+ConditionKernelCommandLine=!puavo.hosttype=preinstalled
+# The boot screen stays up and the login waits until the question is answered.
+Before=display-manager.service plymouth-quit.service plymouth-quit-wait.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/puavo-core/puavo-ask-to-turn-on-secure-boot
+
+[Install]
+WantedBy=multi-user.target

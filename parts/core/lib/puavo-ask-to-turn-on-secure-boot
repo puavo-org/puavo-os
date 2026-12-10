@@ -1,0 +1,14 @@
+#!/bin/sh
+
+# Asks on the boot screen whether to restart into the firmware setup to turn
+# Secure Boot on.
+
+set -eu
+
+answer=$(plymouth ask-question --prompt='Secure Boot is off. Restart into the firmware setup to turn it on? [y/n]')
+
+case "$answer" in
+  [yY]|[yY][eE][sS])
+    systemctl reboot --firmware-setup
+    ;;
+esac
