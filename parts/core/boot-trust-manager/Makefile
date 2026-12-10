@@ -5,8 +5,8 @@ bindir = $(exec_prefix)/bin
 INSTALL = install
 INSTALL_PROGRAM = $(INSTALL)
 
-RELEASE_DIRECTORY = target/release
-BIN = $(RELEASE_DIRECTORY)/puavo-boot-trust-manager
+BIN = target/release/puavo-boot-trust-manager
+SOURCE_FILES = $(shell find src -type f -name '*.rs')
 
 .PHONY: all
 all: build
@@ -15,18 +15,14 @@ all: build
 install-directories:
 	mkdir -p $(DESTDIR)/usr/sbin/
 
-# Build releases from scratch every time.
 .PHONY: build
-build:
-	rm -rf $(RELEASE_DIRECTORY)
+build: $(BIN)
+
+$(BIN): Cargo.lock Cargo.toml $(SOURCE_FILES)
 	cargo build --release
 
-.PHONY: debug
-debug:
-	cargo build
-
 .PHONY: install
-install: $(BIN) install-directories
+install: build install-directories
 	cp $(BIN) $(DESTDIR)/usr/sbin/
 
 # Captures the boots the tests compare against. Needs QEMU and swtpm.
