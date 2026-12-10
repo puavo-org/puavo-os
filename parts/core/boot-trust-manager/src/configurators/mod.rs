@@ -11,6 +11,7 @@ use crate::error::PuavoError;
 use crate::luks::tokens::LuksTpmTokenManager;
 
 pub mod device_secure_boot_keys;
+pub mod disk_encryption_info;
 pub mod enrollment;
 pub mod pin;
 pub mod secure_boot_update;
