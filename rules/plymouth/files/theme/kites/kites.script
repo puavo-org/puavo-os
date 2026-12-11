@@ -79,7 +79,7 @@ fun display_message_callback(text) {
 }
 
 fun place_message() {
-	message.x = Window.GetX() + Window.GetWidth() / 2 - message.image.GetWidth() / 2;
+	message.x = Window.GetWidth() / 2 - message.image.GetWidth() / 2;
 	message_sprite.SetPosition(message.x, message.y, 10000);
 }
 
@@ -157,9 +157,11 @@ fun show_overlay(text) {
 	overlay_sprite.SetOpacity(1);
 }
 
+# Window.GetX() is the left edge of the narrowest display. That display is
+# centred, so its right edge is as far from the right edge of the window.
 fun place_overlay() {
 	overlay_sprite.SetPosition(
-		Window.GetX() + Window.GetWidth() - overlay.image.GetWidth()
+		Window.GetWidth() - Window.GetX() - overlay.image.GetWidth()
 			- overlay.margin,
 		Window.GetY() + overlay.margin, 10000);
 }
@@ -191,7 +193,7 @@ Plymouth.SetUpdateStatusFunction(update_status_callback);
 fun input_dialog_prompt(prompt) {
 	dialog.prompt.image = Image.Text(prompt, 1, 1, 1);
 	dialog.prompt.sprite = Sprite(dialog.prompt.image);
-	dialog.prompt.x = Window.GetX() + Window.GetWidth() / 2 - dialog.prompt.image.GetWidth() / 2;
+	dialog.prompt.x = Window.GetWidth() / 2 - dialog.prompt.image.GetWidth() / 2;
 	dialog.prompt.y = progress.y + progress.dot_height + 128;
 	dialog.prompt.sprite.SetPosition(dialog.prompt.x, dialog.prompt.y, 10000);
 }
@@ -223,7 +225,7 @@ fun input_dialog_setup(prompt) {
 
 # The input field sits under the prompt.
 fun place_input_field() {
-	dialog.field.x = Window.GetX() + Window.GetWidth() / 2 - dialog.field.image.GetWidth() / 2;
+	dialog.field.x = Window.GetWidth() / 2 - dialog.field.image.GetWidth() / 2;
 	dialog.field.y = dialog.prompt.y + dialog.prompt.image.GetHeight() + 10;
 	dialog.field.sprite.SetPosition(dialog.field.x, dialog.field.y, dialog.field.z);
 }
@@ -349,13 +351,14 @@ fun display_normal_callback() {
 
 Plymouth.SetDisplayNormalFunction(display_normal_callback);
 
-# Place every element from the current window size.
+# Place every element from the current window size. Plymouth centres every
+# display on the window, so the centre of the window is the centre of each.
 fun place_elements() {
-	logo.x = Window.GetX() + Window.GetWidth() / 2 - logo.width / 2;
-	logo.y = Window.GetY() + Window.GetHeight() / 2 - logo.height / 2;
+	logo.x = Window.GetWidth() / 2 - logo.width / 2;
+	logo.y = Window.GetHeight() / 2 - logo.height / 2;
 	logo.sprite.SetPosition(logo.x, logo.y, 1000);
 
-	progress.x = Window.GetX() + Window.GetWidth() / 2 - progress.width / 2;
+	progress.x = Window.GetWidth() / 2 - progress.width / 2;
 	progress.y = logo.y + logo.height + (logo.height / 4);
 	place_progress_dots();
 
