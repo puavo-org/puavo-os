@@ -8,16 +8,19 @@ use std::{
 use serde::Serialize;
 
 use crate::{
-    devices::boot_vault::BootVault, error::PuavoError,
-    luks::tokens::LuksTpmTokenManager, system::efi,
+    devices::boot_vault::BootVault,
+    error::PuavoError,
+    luks::{ciphers, tokens::LuksTpmTokenManager},
+    system::efi,
 };
 
 const INFO_PATH: &str = "/run/puavo/puavo-disk-encryption.json";
 
-#[derive(Serialize)]
+#[derive(Default, Serialize)]
 struct DiskEncryptionInfo {
-    encryption_format: &'static str,
+    encrypted: bool,
     tpm_pin_required: bool,
+    disk_passphrase_set: bool,
     recovery_bundle_exists: bool,
 }
 
@@ -34,20 +37,33 @@ impl DiskEncryptionInfo {
         let tpm_pin_required =
             !tokens.is_empty() && tokens.values().all(|token| token.use_pin);
 
+        let disk_passphrase_set =
+            ciphers::find_used_keyslots(primary_partition.device_mut())?.len()
+                > 1;
+
         let recovery_bundle_exists = efi::read_recovery_bundle().is_some();
 
         Ok(Self {
-            encryption_format: "luks2",
+            encrypted: true,
             tpm_pin_required,
+            disk_passphrase_set,
             recovery_bundle_exists,
         })
+    }
+
+    fn unencrypted() -> Self {
+        Self {
+            encrypted: false,
+            tpm_pin_required: false,
+            disk_passphrase_set: false,
+            recovery_bundle_exists: false,
+        }
     }
 
     fn write(&self, path: &Path) -> Result<(), PuavoError> {
         let directory = path.parent().unwrap();
 
         fs::create_dir_all(directory)?;
-
         let mut file = tempfile::NamedTempFile::new_in(directory)?;
 
         serde_json::to_writer_pretty(&mut file, self)
@@ -69,4 +85,8 @@ pub fn report(
 ) -> Result<(), PuavoError> {
     DiskEncryptionInfo::collect(boot_vault, primary_partition)?
         .write(Path::new(INFO_PATH))
+}
+
+pub fn report_unencrypted() -> Result<(), PuavoError> {
+    DiskEncryptionInfo::unencrypted().write(Path::new(INFO_PATH))
 }

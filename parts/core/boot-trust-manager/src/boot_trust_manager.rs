@@ -10,7 +10,7 @@ use log::{debug, error, info, warn};
 use udev::Device;
 
 use crate::{
-    configurators::{Configurator, configurators},
+    configurators::{Configurator, configurators, disk_encryption_info},
     devices::{
         block_device::{BlockDevice, GenericBlockDevice, holders},
         boot_vault::{
@@ -109,6 +109,11 @@ impl BootTrustManager {
                           | PuavoError::NoPrimaryLuksPartition) {
                 // these conditions are normal and we need not tell user
                 warn!("Configuration failed: {} (this error condition is normal on some installation types)", error);
+
+                if let Err(error) = disk_encryption_info::report_unencrypted() {
+                    warn!("Failed to report disk encryption info: {error}");
+                }
+
                 return;
             }
             error!("Configuration failed: {}", error);
@@ -130,13 +135,10 @@ impl BootTrustManager {
     /// Returns `PuavoError` if configurator execution fails.
     fn check_secure_boot_and_run_configurators(
         display: &dyn UserDisplay,
-        boot_vault: BootVault,
-        primary_partition_manager: LuksTpmTokenManager,
+        mut boot_vault: BootVault,
+        mut primary_partition_manager: LuksTpmTokenManager,
         configurators: Vec<Box<dyn Configurator>>,
     ) -> Result<(), PuavoError> {
-        // After a recovery key unlock the configurators run even without
-        // Secure Boot, so the device can be reconfigured. The configurators
-        // that need Secure Boot check it themselves.
         if !efi::is_secure_boot_enabled()
             && !matches!(
                 boot_vault.unlock_method(),
@@ -144,6 +146,14 @@ impl BootTrustManager {
             )
         {
             info!("Secure Boot is disabled, skipping configuration...");
+
+            if let Err(error) = disk_encryption_info::report(
+                &mut boot_vault,
+                &mut primary_partition_manager,
+            ) {
+                warn!("Failed to report disk encryption info: {error}");
+            }
+
             return Ok(());
         }
 
@@ -370,7 +380,9 @@ impl BootTrustManager {
             .ok_or(PuavoError::NoPrimaryLuksPartition)?;
         let primary_partition_device_path = primary_partition_device
             .devnode()
-            .ok_or(PuavoError::NoPrimaryLuksPartition)?
+            .ok_or_else(|| {
+                PuavoError::NotFound("Primary LUKS device node".into())
+            })?
             .to_string_lossy()
             .to_string();
         info!(
