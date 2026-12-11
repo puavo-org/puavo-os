@@ -11,12 +11,13 @@ use crate::{
     devices::boot_vault::BootVault,
     error::PuavoError,
     luks::{ciphers, tokens::LuksTpmTokenManager},
-    system::efi,
 };
 
 const INFO_PATH: &str = "/run/puavo/puavo-disk-encryption.json";
 
-#[derive(Default, Serialize)]
+const RECOVERY_BUNDLE_PATH: &str = "/boot/efi/EFI/puavo/recovery.json";
+
+#[derive(Serialize)]
 struct DiskEncryptionInfo {
     encrypted: bool,
     tpm_pin_required: bool,
@@ -37,11 +38,15 @@ impl DiskEncryptionInfo {
         let tpm_pin_required =
             !tokens.is_empty() && tokens.values().all(|token| token.use_pin);
 
+        // The primary partition has one mandatory keyslot for the key
+        // stored in the boot vault.  An additional keyslot indicates
+        // a separately configured disk passphrase.
         let disk_passphrase_set =
             ciphers::find_used_keyslots(primary_partition.device_mut())?.len()
                 > 1;
 
-        let recovery_bundle_exists = efi::read_recovery_bundle().is_some();
+        let recovery_bundle_exists =
+            Path::new(RECOVERY_BUNDLE_PATH).try_exists()?;
 
         Ok(Self {
             encrypted: true,
