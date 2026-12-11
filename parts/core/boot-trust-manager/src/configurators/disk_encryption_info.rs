@@ -27,14 +27,14 @@ struct DiskEncryptionInfo {
 
 impl DiskEncryptionInfo {
     fn collect(
-        boot_vault: &mut BootVault,
+        vault_device: &mut LuksTpmTokenManager,
         primary_partition: &mut LuksTpmTokenManager,
+        recovery_bundle_path: &Path,
     ) -> Result<Self, PuavoError> {
         // The enrollment configurator may have changed
         // the LUKS metadata outside our libcryptsetup context, so reload it.
-        boot_vault.device_mut().reload()?;
-
-        let tokens = boot_vault.device_mut().list_tokens()?;
+        vault_device.reload()?;
+        let tokens = vault_device.list_tokens()?;
 
         let tpm_pin_required =
             !tokens.is_empty() && tokens.values().all(|token| token.use_pin);
@@ -46,8 +46,7 @@ impl DiskEncryptionInfo {
             ciphers::find_used_keyslots(primary_partition.device_mut())?.len()
                 > 1;
 
-        let recovery_bundle_exists =
-            Path::new(RECOVERY_BUNDLE_PATH).try_exists()?;
+        let recovery_bundle_exists = recovery_bundle_path.try_exists()?;
 
         Ok(Self {
             encrypted: true,
@@ -89,10 +88,17 @@ pub fn report(
     boot_vault: &mut BootVault,
     primary_partition: &mut LuksTpmTokenManager,
 ) -> Result<(), PuavoError> {
-    DiskEncryptionInfo::collect(boot_vault, primary_partition)?
-        .write(Path::new(INFO_PATH))
+    DiskEncryptionInfo::collect(
+        boot_vault.device_mut(),
+        primary_partition,
+        Path::new(RECOVERY_BUNDLE_PATH),
+    )?
+    .write(Path::new(INFO_PATH))
 }
 
 pub fn report_unencrypted() -> Result<(), PuavoError> {
     DiskEncryptionInfo::unencrypted().write(Path::new(INFO_PATH))
 }
+
+#[cfg(test)]
+mod tests;
