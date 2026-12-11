@@ -30,8 +30,9 @@ impl DiskEncryptionInfo {
         boot_vault: &mut BootVault,
         primary_partition: &mut LuksTpmTokenManager,
     ) -> Result<Self, PuavoError> {
+        // The enrollment configurator may have changed
+        // the LUKS metadata outside our libcryptsetup context, so reload it.
         boot_vault.device_mut().reload()?;
-        primary_partition.reload()?;
 
         let tokens = boot_vault.device_mut().list_tokens()?;
 

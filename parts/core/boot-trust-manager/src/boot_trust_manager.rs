@@ -204,7 +204,7 @@ impl BootTrustManager {
             let _ = display.clear();
         }
 
-        if let Err(error) = crate::configurators::disk_encryption_info::report(
+        if let Err(error) = disk_encryption_info::report(
             &mut boot_vault,
             &mut primary_partition_manager,
         ) {
