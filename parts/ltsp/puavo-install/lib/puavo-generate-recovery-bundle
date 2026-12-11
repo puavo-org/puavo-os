@@ -116,6 +116,7 @@ puavo-kps device generate \
 mount_efi_partitions
 
 for efi_mount_path in $efi_mount_paths; do
+  mkdir --parents "${efi_mount_path}/$(dirname "$RECOVERY_BUNDLE_PATH")"
   cp "$recovery_bundle_path" "${efi_mount_path}/${RECOVERY_BUNDLE_PATH}.tmp"
 done
 sync
