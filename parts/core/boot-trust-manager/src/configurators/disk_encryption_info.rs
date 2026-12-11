@@ -88,17 +88,35 @@ pub fn report(
     boot_vault: &mut BootVault,
     primary_partition: &mut LuksTpmTokenManager,
 ) -> Result<(), PuavoError> {
-    DiskEncryptionInfo::collect(
+    report_to(
         boot_vault.device_mut(),
         primary_partition,
         Path::new(RECOVERY_BUNDLE_PATH),
+        Path::new(INFO_PATH),
+    )
+}
+
+/// Collect encryption information and write it to the specified report path.
+/// Both LUKS managers must refer to the current installation.
+pub fn report_to(
+    vault_device: &mut LuksTpmTokenManager,
+    primary_partition: &mut LuksTpmTokenManager,
+    recovery_bundle_path: &Path,
+    report_path: &Path,
+) -> Result<(), PuavoError> {
+    DiskEncryptionInfo::collect(
+        vault_device,
+        primary_partition,
+        recovery_bundle_path,
     )?
-    .write(Path::new(INFO_PATH))
+    .write(report_path)
 }
 
 pub fn report_unencrypted() -> Result<(), PuavoError> {
-    DiskEncryptionInfo::unencrypted().write(Path::new(INFO_PATH))
+    report_unencrypted_to(Path::new(INFO_PATH))
 }
 
-#[cfg(test)]
-mod tests;
+/// Write an explicitly unencrypted installation report to the given path.
+pub fn report_unencrypted_to(report_path: &Path) -> Result<(), PuavoError> {
+    DiskEncryptionInfo::unencrypted().write(report_path)
+}

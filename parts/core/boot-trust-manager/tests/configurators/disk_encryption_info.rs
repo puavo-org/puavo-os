@@ -6,9 +6,12 @@ use std::{
 };
 
 use serde_json::{Value, json};
+use serial_test::serial;
 
-use super::DiskEncryptionInfo;
-use crate::luks::tokens::LuksTpmTokenManager;
+use boot_trust_manager::{
+    configurators::disk_encryption_info::{report_to, report_unencrypted_to},
+    luks::tokens::LuksTpmTokenManager,
+};
 
 // Only disposable files are used. No mappings, mounts or TPM operations
 // are needed to inspect LUKS2 metadata.
@@ -153,14 +156,8 @@ impl TestImages {
         primary: &mut LuksTpmTokenManager,
     ) -> Value {
         let report_path = self.directory.path().join("report.json");
-        DiskEncryptionInfo::collect(
-            vault,
-            primary,
-            &self.recovery_bundle_path(),
-        )
-        .unwrap()
-        .write(&report_path)
-        .unwrap();
+        report_to(vault, primary, &self.recovery_bundle_path(), &report_path)
+            .unwrap();
         read_report(&report_path)
     }
 }
@@ -177,14 +174,16 @@ fn tpm_token(pin: Option<bool>) -> Value {
 }
 
 #[test]
+#[serial]
 fn unencrypted_report() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("puavo/report.json");
-    DiskEncryptionInfo::unencrypted().write(&path).unwrap();
+    report_unencrypted_to(&path).unwrap();
     assert_eq!(read_report(&path), expected_report(false, false, false, false));
 }
 
 #[test]
+#[serial]
 fn disk_passphrase_is_detected_on_primary_partition() {
     let images = TestImages::new();
     // An additional vault passphrase must not affect the disk flag.
@@ -217,6 +216,7 @@ fn disk_passphrase_is_detected_on_primary_partition() {
 }
 
 #[test]
+#[serial]
 fn recovery_bundle_presence() {
     let images = TestImages::new();
     let mut vault = open_image(&images.vault);
@@ -240,6 +240,7 @@ fn recovery_bundle_presence() {
 }
 
 #[test]
+#[serial]
 fn tpm_pin_requirement() {
     let images = TestImages::new();
     let assert_pin = |pin| {
@@ -276,6 +277,7 @@ fn tpm_pin_requirement() {
 }
 
 #[test]
+#[serial]
 fn reloads_tpm_metadata() {
     let images = TestImages::new();
     let mut vault = open_image(&images.vault);
@@ -305,6 +307,7 @@ fn reloads_tpm_metadata() {
 }
 
 #[test]
+#[serial]
 fn replaces_existing_report() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("report.json");
@@ -312,7 +315,7 @@ fn replaces_existing_report() {
     fs::write(&path, serde_json::to_vec(&old_report).unwrap()).unwrap();
     let old_file = fs::File::open(&path).unwrap();
 
-    DiskEncryptionInfo::unencrypted().write(&path).unwrap();
+    report_unencrypted_to(&path).unwrap();
     assert_eq!(read_report(&path), expected_report(false, false, false, false));
 
     // A reader holding the previous inode must still see the old report.
@@ -322,17 +325,18 @@ fn replaces_existing_report() {
 }
 
 #[test]
+#[serial]
 fn report_permissions() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("report.json");
-    DiskEncryptionInfo::unencrypted().write(&path).unwrap();
+    report_unencrypted_to(&path).unwrap();
     assert_eq!(
         fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o600
     );
 
     fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
-    DiskEncryptionInfo::unencrypted().write(&path).unwrap();
+    report_unencrypted_to(&path).unwrap();
     assert_eq!(
         fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o600
@@ -340,24 +344,22 @@ fn report_permissions() {
 }
 
 #[test]
+#[serial]
 fn report_write_failure() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("not-a-directory");
     fs::write(&path, b"regular file").unwrap();
     // This fails even when the tests run as root.
-    assert!(
-        DiskEncryptionInfo::unencrypted()
-            .write(&path.join("report.json"))
-            .is_err()
-    );
+    assert!(report_unencrypted_to(&path.join("report.json")).is_err());
 
     // Also check a failure when persisting the temporary file.
     let target = directory.path().join("target-directory");
     fs::create_dir(&target).unwrap();
-    assert!(DiskEncryptionInfo::unencrypted().write(&target).is_err());
+    assert!(report_unencrypted_to(&target).is_err());
 }
 
 #[test]
+#[serial]
 fn recovery_bundle_access_failure() {
     let images = TestImages::new();
     let mut vault = open_image(&images.vault);
@@ -365,7 +367,7 @@ fn recovery_bundle_access_failure() {
     let path = images.recovery_bundle_path();
     // A symlink loop produces ELOOP even when running as root.
     symlink("recovery.json", &path).unwrap();
-    assert!(
-        DiskEncryptionInfo::collect(&mut vault, &mut primary, &path).is_err()
-    );
+    let report_path = images.directory.path().join("report.json");
+    assert!(report_to(&mut vault, &mut primary, &path, &report_path).is_err());
+    assert!(!report_path.exists());
 }
