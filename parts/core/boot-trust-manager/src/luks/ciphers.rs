@@ -50,7 +50,7 @@ pub fn refuse_null_cipher(device: &mut CryptDevice) -> Result<(), PuavoError> {
 }
 
 /// Returns the keyslots of the device that hold a key.
-fn find_used_keyslots(
+pub(crate) fn find_used_keyslots(
     device: &mut CryptDevice,
 ) -> Result<Vec<c_uint>, PuavoError> {
     let count = CryptKeyslotHandle::max_keyslots(EncryptionFormat::Luks2)?;
