@@ -10,7 +10,7 @@ use log::{debug, error, info, warn};
 use udev::Device;
 
 use crate::{
-    configurators::{Configurator, configurators, with_postconfigure},
+    configurators::{Configurator, configurators},
     devices::{
         block_device::{BlockDevice, GenericBlockDevice, holders},
         boot_vault::{
@@ -86,7 +86,7 @@ impl BootTrustManager {
     pub fn manage(&self) -> Result<(), PuavoError> {
         // Process all activated configurators sequentially.
         // If no configurator is available, exit immediately.
-        let configurators = match configurators() {
+        let mut configurators = match configurators() {
             Ok(configurators) => configurators,
             Err(error) => {
                 error!("Failed to load configurators: {}", error);
@@ -101,10 +101,18 @@ impl BootTrustManager {
 
         let display = choose_display(self.configuration.force_console);
 
-        with_postconfigure(configurators, |configurators| {
-            Self::configure(&*display, configurators)
-        })
-        .inspect_err(|error| {
+        let result = Self::configure(&*display, &mut configurators);
+
+        for configurator in &mut configurators {
+            if let Err(error) = configurator.postconfigure(&result) {
+                warn!(
+                    "Configurator '{}' postconfigure failed: {error}",
+                    configurator.name(),
+                );
+            }
+        }
+
+        result.inspect_err(|error| {
             if matches!(error,
                         PuavoError::NoEFIBootDisk(_)
                           | PuavoError::NoBootVault
@@ -149,7 +157,7 @@ impl BootTrustManager {
             return Ok(());
         }
 
-        Self::run_configurators_inner(
+        Self::run_configurators(
             display,
             boot_vault,
             primary_partition_manager,
@@ -169,22 +177,6 @@ impl BootTrustManager {
     /// Errors:
     /// Returns `PuavoError` if configurator execution fails.
     pub fn run_configurators(
-        display: &dyn UserDisplay,
-        boot_vault: BootVault,
-        primary_partition_manager: LuksTpmTokenManager,
-        configurators: Vec<Box<dyn Configurator>>,
-    ) -> Result<(), PuavoError> {
-        with_postconfigure(configurators, |configurators| {
-            Self::run_configurators_inner(
-                display,
-                boot_vault,
-                primary_partition_manager,
-                configurators,
-            )
-        })
-    }
-
-    fn run_configurators_inner(
         display: &dyn UserDisplay,
         mut boot_vault: BootVault,
         mut primary_partition_manager: LuksTpmTokenManager,
@@ -260,7 +252,7 @@ impl BootTrustManager {
         Self::install_locale(&efi_mount.mountpoint);
         diagnostics::enable(&efi_mount.mountpoint);
 
-        let result = Self::configure_with_paths_inner(
+        let result = Self::configure_with_paths(
             display,
             configurators,
             &vault_path,
@@ -293,22 +285,6 @@ impl BootTrustManager {
     /// - `Ok(())` on success.
     /// - `Err(error)` if configuration fails.
     pub fn configure_with_paths(
-        display: &dyn UserDisplay,
-        configurators: Vec<Box<dyn Configurator>>,
-        boot_vault_image_path: &PathBuf,
-        primary_device_path: String,
-    ) -> Result<(), PuavoError> {
-        with_postconfigure(configurators, |configurators| {
-            Self::configure_with_paths_inner(
-                display,
-                configurators,
-                boot_vault_image_path,
-                primary_device_path,
-            )
-        })
-    }
-
-    fn configure_with_paths_inner(
         display: &dyn UserDisplay,
         configurators: &mut [Box<dyn Configurator>],
         boot_vault_image_path: &PathBuf,
