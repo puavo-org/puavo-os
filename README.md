@@ -25,14 +25,17 @@ proxy. To provision a local cache instead, run `make setup-squid`. This
 replaces the host's Squid configuration and restarts the service. Builds
 automatically detect the Puavo Squid configuration.
 
+The build creates `imagebuilds/` and `puavo-os-images/` under
+`PUAVO_BUILD_DIR` (default `/home`). To relocate the build, export
+this variable before running make. `PUAVO_ROOTFS` and `PUAVO_IMAGES`
+override the individual paths. Changing the workspace does not require
+rerunning host setup or moving the proxy cache.
+
 To build a Puavo OS image:
 
     make rootfs-debootstrap
     make rootfs-update
     make rootfs-image
-
-After successful build, the built image can be found by
-default from /srv/puavo-os-images
 
 Run `make help` to get help.
 

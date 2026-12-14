@@ -1,8 +1,8 @@
 # Environment
-PUAVO_BUILDS_BASEDIR	?= /home
-PUAVO_IMAGES		?= $(PUAVO_BUILDS_BASEDIR)/puavo-os-images
-PUAVO_ROOTFS		?= $(PUAVO_BUILDS_BASEDIR)/imagebuilds
-PUAVO_SQUID_CACHE_DIR	?= $(PUAVO_BUILDS_BASEDIR)/var_spool_squid
+PUAVO_BUILD_DIR		?= /home
+PUAVO_IMAGES		?= $(PUAVO_BUILD_DIR)/puavo-os-images
+PUAVO_ROOTFS		?= $(PUAVO_BUILD_DIR)/imagebuilds
+PUAVO_SQUID_CACHE_DIR	?= $(PUAVO_BUILD_DIR)/var_spool_squid
 
 # Public, configurable variables
 all_image_classes       := allinone exam hsm
@@ -184,10 +184,11 @@ help:
 	@echo '    upload-debs          upload debs to remote archive'
 	@echo
 	@echo 'Variables:'
+	@echo '    PUAVO_BUILD_DIR      build directory [$(PUAVO_BUILD_DIR)]'
 	@echo '    PUAVO_CACHE_PROXY    existing cache proxy (host:port)'
 	@echo '    debootstrap_mirror   debootstrap mirror [$(debootstrap_mirror)]'
 	@echo '    image_dir            directory for images [$(image_dir)]'
-	@echo '    install_image_dir    directory for install images [\$(image_dir)/install]'
+	@echo '    install_image_dir    directory for install images [$(install_image_dir)]'
 	@echo '    images_urlbase       Prefix for image urls (https://...)'
 	@echo '    mirror_dir           Mirror directory (for images and rdiffs)'
 	@echo '    rootfs_dir           Puavo OS rootfs directory [$(rootfs_dir)]'
