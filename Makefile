@@ -400,7 +400,7 @@ prepare:
 
 .PHONY: upload-debs
 upload-debs:
-	dput puavo debs/.archive/pool/*.changes
+	dput puavo debs/.archive/pool/*/*.changes
 
 .PHONY: apply-rules
 apply-rules: /etc/puavo-image/class

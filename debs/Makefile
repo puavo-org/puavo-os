@@ -93,7 +93,7 @@ _sudo ?= sudo
 .PHONY: $(debs_build_targets)
 $(debs_build_targets): debs-build-%: %
 	@env PUAVOOS_SUDO='$(_sudo)' \
-	    ../.aux/debs-build "$<" "$(_workdir)" "$(CURDIR)/.archive/pool"
+	    ../.aux/debs-build "$<" "$(_workdir)" "$(CURDIR)/.archive/pool/$<"
 
 .dpkg-buildpackage-%: debs-build-%
 	$(MAKE) update-repo
@@ -116,7 +116,9 @@ remove-build-deps:
 $(_workdir):
 	mkdir -p $(_workdir)
 
-.archive/Packages: $(wildcard .archive/pool/*.deb)
+_pool_packages := $(wildcard $(addprefix .archive/pool/*/*.,deb udeb ddeb))
+
+.archive/Packages: $(_pool_packages) $(wildcard .archive/pool .archive/pool/*/)
 	mkdir -p .archive/pool
 	cd .archive && apt-ftparchive packages pool > Packages
 

@@ -108,6 +108,7 @@ echo "Building ${srcpkgname}"
   fi
 
   dpkg-buildpackage "${dpkg_buildpackage_options[@]}"
+  rm -rf "$pooldir"
   do-debpool-changes -m "$pooldir"
 )
 
