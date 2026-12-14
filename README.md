@@ -20,6 +20,12 @@ changing the host. On Debian Trixie, run `make setup-buildhost` once to
 install the tools if needed. Builds still use sudo for rootfs and image
 operations, but never run host setup automatically.
 
+If the host clock is behind, APT can reject a newly signed repository index.
+Use `make timesync=yes rootfs-update` to set the host clock once before the
+build with `sudo ntpdig -S 0.debian.pool.ntp.org` (Debian package
+`ntpsec-ntpdig`). This is off by default. If synchronization fails, the
+build stops.
+
 Caching is optional. Set `PUAVO_CACHE_PROXY=host:port` to use an existing
 proxy. To provision a local cache instead, run `make setup-squid`. This
 replaces the host's Squid configuration and restarts the service. Builds
