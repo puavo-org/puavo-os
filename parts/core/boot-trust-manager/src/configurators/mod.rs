@@ -109,21 +109,3 @@ pub trait Configurator {
         Ok(())
     }
 }
-
-/// Execute configuration and then postconfigure each configurator in order.
-/// Postconfiguration failures are logged and do not replace the original result.
-pub fn with_postconfigure(
-    mut configurators: Vec<Box<dyn Configurator>>,
-    configure: impl FnOnce(&mut [Box<dyn Configurator>]) -> Result<(), PuavoError>,
-) -> Result<(), PuavoError> {
-    let result = configure(&mut configurators);
-    for configurator in &mut configurators {
-        if let Err(error) = configurator.postconfigure(&result) {
-            log::warn!(
-                "Configurator '{}' postconfigure failed: {error}",
-                configurator.name(),
-            );
-        }
-    }
-    result
-}
