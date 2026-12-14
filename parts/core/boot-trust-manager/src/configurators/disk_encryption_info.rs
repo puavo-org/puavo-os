@@ -8,7 +8,7 @@ use std::{
 use serde::Serialize;
 
 use crate::{
-    configurators::Configurator,
+    configurators::{Activation, Configurator},
     devices::boot_vault::BootVault,
     display::UserDisplay,
     error::PuavoError,
@@ -136,8 +136,8 @@ impl Configurator for DiskEncryptionInfoConfigurator {
         &self,
         _boot_vault: &mut BootVault,
         _primary_partition: &mut LuksTpmTokenManager,
-    ) -> Result<bool, PuavoError> {
-        Ok(true)
+    ) -> Result<Activation, PuavoError> {
+        Ok(Activation::Passive)
     }
 
     fn configure(

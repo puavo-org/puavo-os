@@ -9,7 +9,7 @@ use std::{
 use log::{error, info};
 
 use crate::{
-    configurators::Configurator,
+    configurators::{Activation, Configurator},
     devices::boot_vault::{BootVault, BootVaultResources},
     display::UserDisplay,
     error::PuavoError,
@@ -89,8 +89,8 @@ impl Configurator for DeviceSecureBootKeysConfigurator {
         &self,
         _boot_vault: &mut BootVault,
         _primary_partition: &mut LuksTpmTokenManager,
-    ) -> Result<bool, PuavoError> {
-        Ok(true)
+    ) -> Result<Activation, PuavoError> {
+        Ok(Activation::Active)
     }
 
     fn configure(

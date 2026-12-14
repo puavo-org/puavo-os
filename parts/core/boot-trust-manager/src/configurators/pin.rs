@@ -2,7 +2,7 @@ use log::{debug, info, warn};
 use zeroize::Zeroizing;
 
 use crate::{
-    configurators::{Configurator, enrollment},
+    configurators::{Activation, Configurator, enrollment},
     devices::boot_vault::{BootVault, BootVaultUnlockMethod},
     display::UserDisplay,
     error::PuavoError,
@@ -208,11 +208,11 @@ impl Configurator for PinConfigurator {
         &self,
         boot_vault: &mut BootVault,
         _primary_partition: &mut LuksTpmTokenManager,
-    ) -> Result<bool, PuavoError> {
+    ) -> Result<Activation, PuavoError> {
         // Check for explicit PIN change request via EFI variable
         if efi::is_pin_change_requested() {
             info!("PIN change requested via EFI variable");
-            return Ok(true);
+            return Ok(Activation::Active);
         }
 
         // Check if device was unlocked with recovery key
@@ -223,11 +223,11 @@ impl Configurator for PinConfigurator {
             info!(
                 "Boot vault was unlocked with recovery key, PIN change may be needed"
             );
-            return Ok(true);
+            return Ok(Activation::Active);
         }
 
         debug!("No PIN change needed");
-        Ok(false)
+        Ok(Activation::Inactive)
     }
 
     fn configure(
