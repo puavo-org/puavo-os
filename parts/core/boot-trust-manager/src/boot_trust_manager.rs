@@ -10,7 +10,7 @@ use log::{debug, error, info, warn};
 use udev::Device;
 
 use crate::{
-    configurators::{Configurator, configurators},
+    configurators::{Activation, Configurator, configurators},
     devices::{
         block_device::{BlockDevice, GenericBlockDevice, holders},
         boot_vault::{
@@ -186,22 +186,35 @@ impl BootTrustManager {
         for configurator in configurators {
             debug!("Processing configurator '{}'", configurator.name());
 
-            if !configurator
-                .activate(&mut boot_vault, &mut primary_partition_manager)?
-            {
-                debug!("Configurator did not activate");
-                continue;
+            let activation = configurator
+                .activate(&mut boot_vault, &mut primary_partition_manager)?;
+            match activation {
+                Activation::Inactive => {
+                    debug!("Configurator is inactive");
+                    continue;
+                }
+                Activation::Passive => {
+                    // Passive configurator only inspects, does not make any
+                    // changes.
+                    debug!("Configurator is activated passively");
+                }
+                Activation::Active => {
+                    info!("Configurator is activated");
+                    diagnostics::request(DiagnosticsKind::Update);
+                }
             }
 
-            info!("Configurator activated");
-            diagnostics::request(DiagnosticsKind::Update);
             configurator.configure(
                 &mut boot_vault,
                 &mut primary_partition_manager,
                 display,
             )?;
+
             info!("Configuration completed");
-            let _ = display.clear();
+
+            if activation == Activation::Active {
+                let _ = display.clear();
+            }
         }
 
         // Clear TPM dictionary attack lockout if we have the auth file.

@@ -11,7 +11,7 @@ use log::{debug, info, warn};
 
 use crate::{
     configurators::{
-        Configurator,
+        Activation, Configurator,
         enrollment::{
             EnrollmentConfigurator, EnrollmentItemConfiguration,
             GENERATED_CONFIGURATION_DIRECTORY,
@@ -187,18 +187,18 @@ impl Configurator for PrepareSecureBootUpdateConfigurator {
         &self,
         boot_vault: &mut BootVault,
         _primary_partition: &mut LuksTpmTokenManager,
-    ) -> Result<bool, PuavoError> {
+    ) -> Result<Activation, PuavoError> {
         // No update is prepared while Secure Boot is disabled.
         if !efi::is_secure_boot_enabled() {
             debug!("Secure Boot is disabled, so no update is prepared");
-            return Ok(false);
+            return Ok(Activation::Inactive);
         }
 
         if !efi::is_secure_boot_update_allowed() {
             debug!(
                 "This device is not permitted to enroll a Secure Boot database"
             );
-            return Ok(false);
+            return Ok(Activation::Inactive);
         }
 
         // The enrollments run only after a TPM unlock or a PIN change.
@@ -212,7 +212,7 @@ impl Configurator for PrepareSecureBootUpdateConfigurator {
             info!(
                 "Not preparing an update, because the enrollments will not run"
             );
-            return Ok(false);
+            return Ok(Activation::Inactive);
         }
 
         let activate = self.next_update(boot_vault.resources())?.is_some();
@@ -224,11 +224,11 @@ impl Configurator for PrepareSecureBootUpdateConfigurator {
                 "Battery below {}%, Secure Boot update stays pending",
                 power::LOW_BATTERY_PERCENT,
             );
-            return Ok(false);
+            return Ok(Activation::Inactive);
         }
 
         // Activate even with nothing to enroll, so the request is cleared.
-        Ok(true)
+        Ok(Activation::Active)
     }
 
     fn configure(

@@ -17,6 +17,19 @@ pub mod enrollment;
 pub mod pin;
 pub mod secure_boot_update;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Activation {
+    /// Do not execute configure().
+    Inactive,
+
+    /// Execute configure() without requesting diagnostics.
+    /// Makes no changes, but inspects system state.
+    Passive,
+
+    /// Execute configure() and request diagnostics.  Makes changes.
+    Active,
+}
+
 /// Build and return all available configurator instances.
 /// Configurator becomes available when its configuration file is present.
 ///
@@ -79,7 +92,7 @@ pub trait Configurator {
         &self,
         boot_vault: &mut BootVault,
         primary_partition: &mut LuksTpmTokenManager,
-    ) -> Result<bool, PuavoError>;
+    ) -> Result<Activation, PuavoError>;
 
     /// Execute the configurator's main logic.
     ///
