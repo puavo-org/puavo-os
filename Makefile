@@ -18,6 +18,7 @@ remote_prod_mirror      := cdn.$(topdomain)
 release_name            :=
 rootfs_dir_base         := $(PUAVO_ROOTFS)
 target_arch             := amd64
+timesync                ?= no
 upload_codename         := $(debootstrap_suite)
 upload_dir              :=
 upload_login            :=
@@ -187,6 +188,18 @@ help:
 	@echo '    images_urlbase       Prefix for image urls (https://...)'
 	@echo '    mirror_dir           Mirror directory (for images and rdiffs)'
 	@echo '    rootfs_dir           Puavo OS rootfs directory [$(rootfs_dir)]'
+	@echo '    timesync             set to yes to sync the host clock before builds [$(timesync)]'
+
+ifeq "$(MAKELEVEL):$(timesync)" "0:yes"
+.PHONY: sync-time
+# Host setup can run apt-get before debootstrap starts.
+ifneq ($(filter rootfs-debootstrap rootfs-update,$(MAKECMDGOALS)),)
+check-buildhost: sync-time
+endif
+release-builds $(all_image_classes:%=build-%-image): sync-time
+sync-time:
+	sudo ntpdig -S 0.debian.pool.ntp.org
+endif
 
 ifneq ($(filter rootfs-debootstrap,$(MAKECMDGOALS)),)
 $(rootfs_dir): rootfs-debootstrap

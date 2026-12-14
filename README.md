@@ -19,6 +19,12 @@ To setup build host, run (with sudo or as root):
 
     sudo make setup-buildhost
 
+If the host clock is behind, APT can reject a newly signed repository index.
+Use `make timesync=yes rootfs-update` to set the host clock once before the
+build with `sudo ntpdig -S 0.debian.pool.ntp.org` (Debian package
+`ntpsec-ntpdig`). This is off by default. If synchronization fails, the
+build stops.
+
 To build Puavo OS image, run:
 
     make rootfs-debootstrap
