@@ -96,8 +96,12 @@ $(debs_build_targets): debs-build-%: %
 	    ../.aux/debs-build "$<" "$(_workdir)" "$(CURDIR)/.archive/pool/$<"
 
 .dpkg-buildpackage-%: debs-build-%
-	$(MAKE) update-repo
-	$(_sudo) apt-get update
+	$(MAKE) $(_workdir)/.apt-updated
+
+.PHONY: refresh-apt
+refresh-apt $(_workdir)/.apt-updated: .archive/Release | $(_workdir)
+	$(_sudo) apt-get --error-on=any update
+	touch $(_workdir)/.apt-updated
 
 .PHONY: prepare
 prepare: $(_workdir) update-repo
