@@ -9,6 +9,7 @@ all_image_classes       := allinone exam hsm
 debootstrap_mirror	:= http://httpredir.debian.org/debian/
 debootstrap_suite	:= trixie
 default_image_class	:= allinone
+hsm_debs_builder	:= allinone
 image_dir		:= $(PUAVO_IMAGES)
 mirror_dir		:= $(image_dir)/mirror
 mode                    := production
@@ -45,6 +46,7 @@ ifeq "$(install_image_dir)" ""
   install_image_dir     := $(image_dir)/install
 endif
 
+_release_rootfs_dir := $(rootfs_dir)
 ifeq "$(rootfs_dir)" ""
   ifeq "$(image_class)" ""
     rootfs_dir  := $(rootfs_dir_base)/$(default_image_class)
@@ -111,8 +113,9 @@ _builder := sudo unshare --mount --uts --root "$(rootfs_dir)" \
 # Container makes run behind sudo, outside the host make jobserver.
 _container_make = $(_builder) $(MAKE) -C '/puavo-os'
 
+_image_targets := $(all_image_classes:%=build-%-image)
 .PHONY: build-all-images
-build-all-images: check-all-release-names $(patsubst %,build-%-image,$(all_image_classes))
+build-all-images: $(_image_targets)
 
 .PHONY: build
 .NOTPARALLEL: build
@@ -196,6 +199,7 @@ help:
 	@echo '    PUAVO_BUILD_DIR      build directory [$(PUAVO_BUILD_DIR)]'
 	@echo '    PUAVO_CACHE_PROXY    existing cache proxy (host:port)'
 	@echo '    debootstrap_mirror   debootstrap mirror [$(debootstrap_mirror)]'
+	@echo '    hsm_debs_builder     package builder for hsm [$(hsm_debs_builder)]'
 	@echo '    image_dir            directory for images [$(image_dir)]'
 	@echo '    install_image_dir    directory for install images [$(install_image_dir)]'
 	@echo '    images_urlbase       Prefix for image urls (https://...)'
@@ -327,9 +331,9 @@ rootfs-sync-repo: check-rootfs-host $(rootfs_dir)
 	    --filter='risk /tests/***' --filter='protect *' \
 	    . '$(rootfs_dir)/puavo-os/'
 
-.PHONY: rootfs-update rootfs-sync-debs builder-update
+.PHONY: rootfs-update rootfs-update-synced rootfs-sync-debs builder-update
 rootfs-update: rootfs-sync-debs
-rootfs-update: rootfs-sync-repo
+rootfs-update rootfs-update-synced: rootfs-sync-repo
 	$(_container_make) update
 
 rootfs-sync-debs: builder-update
@@ -500,7 +504,24 @@ $(patsubst %,check-%-release-name,$(all_image_classes)):
 	    exit 1; \
 	fi
 
-_builders := $(_debs_builder)
+# Only attach snapshots for the requested images to each shared builder.
+_goals := $(or $(MAKECMDGOALS),build-all-images)
+ifneq ($(filter build-all-images,$(_goals)),)
+  _classes := $(all_image_classes)
+else
+  _requested := $(patsubst build-image,build-$(default_image_class)-image,$(_goals))
+  _classes := $(sort $(patsubst build-%-image,%,\
+                         $(filter $(_image_targets),$(_requested))))
+endif
+
+ifneq ($(and $(_release_rootfs_dir),$(word 2,$(_classes))),)
+  $(error Use rootfs_dir_base instead of rootfs_dir for multiple images)
+endif
+
+_consumers = $(foreach class,$(_classes),\
+    $(if $(filter $(1),$(call _builder_for,$(class))),$(class)))
+_builders := $(sort $(_debs_builder) $(foreach class,$(_classes),\
+    $(call _builder_for,$(class))))
 
 # Recursive recipes run under make -n, but the lock directory is not created.
 ifeq (,$(findstring n,$(firstword -$(MAKEFLAGS))))
@@ -513,21 +534,29 @@ update-builder-$(_debs_builder): $(rootfs_dir)
 update-builder-$(_debs_builder): _standalone_rootfs := $(rootfs_dir)
 endif
 
+.PHONY: $(_classes:%=bootstrap-%) $(_classes:%=update-%-rootfs) $(_image_targets)
+$(_classes:%=bootstrap-%): bootstrap-%: check-buildhost \
+    $(_classes:%=check-%-release-name)
+	$(MAKE) image_class='$*' rootfs-debootstrap
+
+.SECONDEXPANSION:
 .PHONY: $(_builders:%=update-builder-%)
-$(_builders:%=update-builder-%): update-builder-%: check-rootfs-host
+$(_builders:%=update-builder-%): update-builder-%: check-rootfs-host \
+    $$(addprefix bootstrap-,$$(call _consumers,$$*))
 	$(_sudo) mkdir -p '$(rootfs_dir_base)/.builder-$*.lock'
 	$(_lock_builder) $(MAKE) _rootfs_role=builder image_class='$*' \
 	    rootfs_dir='$(abspath $(rootfs_dir_base)/builder-$*)' \
 	    _snapshot_dirs='$(sort $(_destinations))' builder-update-locked
 
-_destinations = $(_standalone_rootfs)
+_destinations = $(_standalone_rootfs) $(foreach class,$(call _consumers,$*),\
+    $(or $(_release_rootfs_dir),$(rootfs_dir_base)/$(class)))
 
-.PHONY: $(patsubst %,build-%-image,$(all_image_classes))
-.SECONDEXPANSION:
-$(patsubst %,build-%-image,$(all_image_classes)): $$(patsubst build-%-image,check-%-release-name,$$@)
-	$(MAKE) image_class='$(patsubst build-%-image,%,$@)' \
-		release_name='$($(patsubst build-%-image,%,$@)_release_name)' \
-		rootfs-debootstrap rootfs-update rootfs-install-image
+$(_classes:%=update-%-rootfs): update-%-rootfs: \
+    update-builder-$$(call _builder_for,$$*)
+	$(MAKE) image_class='$*' release_name='$($*_release_name)' rootfs-update-synced
+
+$(_image_targets): build-%-image: update-%-rootfs
+	$(MAKE) image_class='$*' release_name='$($*_release_name)' rootfs-install-image
 
 .PHONY: release-builds
 release-builds:

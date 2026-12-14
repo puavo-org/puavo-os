@@ -44,6 +44,21 @@ persists between builds, so unchanged packages are not rebuilt. Each builder
 refreshes APT at startup and again when the local archive changes. A failed
 refresh stops the build and is retried on the next run.
 
+The `hsm` class shares the `allinone` builder (`hsm_debs_builder`). Removing
+a builder rotates its module signing key.
+
+For a release, set `<class>_release_name` for each requested class. Run
+`make build-all-images` or name individual targets in the same invocation,
+for example:
+
+    make -j2 build-allinone-image build-hsm-image \
+        allinone_release_name=example hsm_release_name=example
+
+Each builder runs once per invocation. Its lock covers the package update
+and all archive and signing-key copies. Independent builders and image
+updates can run in parallel with `-j`. Use separate image rootfs directories
+for concurrent builds of the same class.
+
 Run `make help` to get help.
 
 Note: As the build process scouts some parameters from the runtime
