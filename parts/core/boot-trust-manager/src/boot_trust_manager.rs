@@ -10,7 +10,7 @@ use log::{debug, error, info, warn};
 use udev::Device;
 
 use crate::{
-    configurators::{Configurator, configurators, disk_encryption_info},
+    configurators::{Configurator, configurators, with_postconfigure},
     devices::{
         block_device::{BlockDevice, GenericBlockDevice, holders},
         boot_vault::{
@@ -101,7 +101,10 @@ impl BootTrustManager {
 
         let display = choose_display(self.configuration.force_console);
 
-        Self::configure(&*display, configurators).inspect_err(|error| {
+        with_postconfigure(configurators, |configurators| {
+            Self::configure(&*display, configurators)
+        })
+        .inspect_err(|error| {
             if matches!(error,
                         PuavoError::NoEFIBootDisk(_)
                           | PuavoError::NoBootVault
@@ -109,10 +112,6 @@ impl BootTrustManager {
                           | PuavoError::NoPrimaryLuksPartition) {
                 // these conditions are normal and we need not tell user
                 warn!("Configuration failed: {} (this error condition is normal on some installation types)", error);
-
-                if let Err(error) = disk_encryption_info::report_unencrypted() {
-                    warn!("Failed to report disk encryption info: {error}");
-                }
 
                 return;
             }
@@ -135,9 +134,9 @@ impl BootTrustManager {
     /// Returns `PuavoError` if configurator execution fails.
     fn check_secure_boot_and_run_configurators(
         display: &dyn UserDisplay,
-        mut boot_vault: BootVault,
-        mut primary_partition_manager: LuksTpmTokenManager,
-        configurators: Vec<Box<dyn Configurator>>,
+        boot_vault: BootVault,
+        primary_partition_manager: LuksTpmTokenManager,
+        configurators: &mut [Box<dyn Configurator>],
     ) -> Result<(), PuavoError> {
         if !efi::is_secure_boot_enabled()
             && !matches!(
@@ -147,17 +146,10 @@ impl BootTrustManager {
         {
             info!("Secure Boot is disabled, skipping configuration...");
 
-            if let Err(error) = disk_encryption_info::report(
-                &mut boot_vault,
-                &mut primary_partition_manager,
-            ) {
-                warn!("Failed to report disk encryption info: {error}");
-            }
-
             return Ok(());
         }
 
-        Self::run_configurators(
+        Self::run_configurators_inner(
             display,
             boot_vault,
             primary_partition_manager,
@@ -178,12 +170,28 @@ impl BootTrustManager {
     /// Returns `PuavoError` if configurator execution fails.
     pub fn run_configurators(
         display: &dyn UserDisplay,
-        mut boot_vault: BootVault,
-        mut primary_partition_manager: LuksTpmTokenManager,
+        boot_vault: BootVault,
+        primary_partition_manager: LuksTpmTokenManager,
         configurators: Vec<Box<dyn Configurator>>,
     ) -> Result<(), PuavoError> {
+        with_postconfigure(configurators, |configurators| {
+            Self::run_configurators_inner(
+                display,
+                boot_vault,
+                primary_partition_manager,
+                configurators,
+            )
+        })
+    }
+
+    fn run_configurators_inner(
+        display: &dyn UserDisplay,
+        mut boot_vault: BootVault,
+        mut primary_partition_manager: LuksTpmTokenManager,
+        configurators: &mut [Box<dyn Configurator>],
+    ) -> Result<(), PuavoError> {
         info!("Starting configuration...");
-        for mut configurator in configurators {
+        for configurator in configurators {
             debug!("Processing configurator '{}'", configurator.name());
 
             if !configurator
@@ -202,13 +210,6 @@ impl BootTrustManager {
             )?;
             info!("Configuration completed");
             let _ = display.clear();
-        }
-
-        if let Err(error) = disk_encryption_info::report(
-            &mut boot_vault,
-            &mut primary_partition_manager,
-        ) {
-            warn!("Failed to report disk encryption info: {error}");
         }
 
         // Clear TPM dictionary attack lockout if we have the auth file.
@@ -252,14 +253,14 @@ impl BootTrustManager {
     /// `MountGuard` on drop.
     fn configure(
         display: &dyn UserDisplay,
-        configurators: Vec<Box<dyn Configurator>>,
+        configurators: &mut [Box<dyn Configurator>],
     ) -> Result<(), PuavoError> {
         let (efi_mount, _extended_boot_mount, primary_device_path, vault_path) =
             Self::setup(None)?;
         Self::install_locale(&efi_mount.mountpoint);
         diagnostics::enable(&efi_mount.mountpoint);
 
-        let result = Self::configure_with_paths(
+        let result = Self::configure_with_paths_inner(
             display,
             configurators,
             &vault_path,
@@ -294,6 +295,22 @@ impl BootTrustManager {
     pub fn configure_with_paths(
         display: &dyn UserDisplay,
         configurators: Vec<Box<dyn Configurator>>,
+        boot_vault_image_path: &PathBuf,
+        primary_device_path: String,
+    ) -> Result<(), PuavoError> {
+        with_postconfigure(configurators, |configurators| {
+            Self::configure_with_paths_inner(
+                display,
+                configurators,
+                boot_vault_image_path,
+                primary_device_path,
+            )
+        })
+    }
+
+    fn configure_with_paths_inner(
+        display: &dyn UserDisplay,
+        configurators: &mut [Box<dyn Configurator>],
         boot_vault_image_path: &PathBuf,
         primary_device_path: String,
     ) -> Result<(), PuavoError> {

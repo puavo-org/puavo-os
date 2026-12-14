@@ -1,4 +1,5 @@
 use crate::configurators::device_secure_boot_keys::DeviceSecureBootKeysConfigurator;
+use crate::configurators::disk_encryption_info::DiskEncryptionInfoConfigurator;
 use crate::configurators::enrollment::EnrollmentConfigurator;
 use crate::configurators::pin::PinConfigurator;
 use crate::configurators::secure_boot_update::{
@@ -48,7 +49,8 @@ pub fn configurators() -> Result<Vec<Box<dyn Configurator>>, PuavoError> {
         .chain(configurators(EnrollmentConfigurator::new()?))
         .chain(configurators(ApplySecureBootUpdateConfigurator::new(
             secure_boot_update,
-        )));
+        )))
+        .chain(configurators(DiskEncryptionInfoConfigurator::new()));
 
     Ok(configurators.collect())
 }
@@ -97,4 +99,31 @@ pub trait Configurator {
 
     /// Return a friendly name for this configurator.
     fn name(&self) -> &'static str;
+
+    /// Run after the overall configuration attempt, even if this
+    /// configurator was not activated or encrypted devices were unavailable.
+    fn postconfigure(
+        &mut self,
+        _result: &Result<(), PuavoError>,
+    ) -> Result<(), PuavoError> {
+        Ok(())
+    }
+}
+
+/// Execute configuration and then postconfigure each configurator in order.
+/// Postconfiguration failures are logged and do not replace the original result.
+pub fn with_postconfigure(
+    mut configurators: Vec<Box<dyn Configurator>>,
+    configure: impl FnOnce(&mut [Box<dyn Configurator>]) -> Result<(), PuavoError>,
+) -> Result<(), PuavoError> {
+    let result = configure(&mut configurators);
+    for configurator in &mut configurators {
+        if let Err(error) = configurator.postconfigure(&result) {
+            log::warn!(
+                "Configurator '{}' postconfigure failed: {error}",
+                configurator.name(),
+            );
+        }
+    }
+    result
 }
