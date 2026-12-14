@@ -15,9 +15,9 @@ submodules (unless the repository was cloned with parameter --recursive):
     git submodule init
     git submodule update
 
-To setup build host, run (with sudo or as root):
-
-    sudo make setup-buildhost
+`make setup-buildhost` configures and restarts Squid by default.
+To skip local Squid, run `export PUAVO_SQUID_CACHE_DIR=` before setup.
+To use an existing proxy, also set `PUAVO_CACHE_PROXY=host:port`.
 
 To build Puavo OS image, run:
 

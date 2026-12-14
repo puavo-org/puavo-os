@@ -80,12 +80,11 @@ _pkgbuild_dependencies := kernel-wedge,python3-dacite,python3-jinja2,python3-pyd
 
 _debootstrap_packages  := apt-utils,equivs,git,jq,locales,lsb-release,make,puppet,puppet-module-puppetlabs-sshkeys-core,python3-debian,python3-requests,sudo,wget,$(_pkgbuild_dependencies)
 
-_cache_configured := $(shell grep -qs puavo-os /etc/squid/squid.conf \
-			 && echo true || echo false)
 ifdef PUAVO_CACHE_PROXY
   _proxy_address := ${PUAVO_CACHE_PROXY}
-else ifeq ($(_cache_configured),true)
-  _proxy_address := 127.0.0.1:3128
+else ifdef PUAVO_SQUID_CACHE_DIR
+  _proxy_address := $(shell grep -qs puavo-os /etc/squid/squid.conf \
+                            && echo 127.0.0.1:3128)
 endif
 ifdef _proxy_address
 _proxywrap_cmd := $(CURDIR)/.aux/proxywrap --with-proxy $(_proxy_address)
@@ -178,6 +177,8 @@ help:
 	@echo '    upload-debs          upload debs to remote archive'
 	@echo
 	@echo 'Variables:'
+	@echo '    PUAVO_CACHE_PROXY    existing cache proxy (host:port)'
+	@echo '    PUAVO_SQUID_CACHE_DIR  set to an empty string to skip local Squid'
 	@echo '    debootstrap_mirror   debootstrap mirror [$(debootstrap_mirror)]'
 	@echo '    image_dir            directory for images [$(image_dir)]'
 	@echo '    install_image_dir    directory for install images [\$(image_dir)/install]'
