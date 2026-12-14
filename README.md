@@ -15,16 +15,17 @@ submodules (unless the repository was cloned with parameter --recursive):
     git submodule init
     git submodule update
 
-To setup build host, run (with sudo or as root):
-
-    sudo make setup-buildhost
+Run `make check-buildhost` to check the image build prerequisites without
+changing the host. On Debian Trixie, run `make setup-buildhost` once to
+install the tools if needed. Builds still use sudo for rootfs and image
+operations, but never run host setup automatically.
 
 Caching is optional. Set `PUAVO_CACHE_PROXY=host:port` to use an existing
 proxy. To provision a local cache instead, run `make setup-squid`. This
 replaces the host's Squid configuration and restarts the service. Builds
 automatically detect the Puavo Squid configuration.
 
-To build Puavo OS image, run:
+To build a Puavo OS image:
 
     make rootfs-debootstrap
     make rootfs-update
@@ -37,10 +38,8 @@ Run `make help` to get help.
 
 Note: As the build process scouts some parameters from the runtime
 environment, building it under a puavo-os session might require
-some manual steps not yet documented here. Building in e.g. a
-fresh Debian Bookworm virtual machine works with the steps listed
-above. Due to build process using a ramdisk /tmp, the virtual
-machine should have at least 16 GB of RAM for successful build.
+some manual steps not yet documented here. If `/tmp` is a ramdisk,
+allow at least 16 GB of RAM for the build.
 
 ## Using Puavo OS images
 

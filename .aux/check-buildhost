@@ -1,0 +1,54 @@
+#!/bin/sh
+
+set -eu
+
+stage=$1
+shift
+
+for path in "$@"; do
+  if [ -z "$path" ]; then
+    echo 'Empty build directory path' >&2
+    exit 1
+  fi
+  while [ ! -e "$path" ] && [ ! -L "$path" ]; do
+    path=$(dirname -- "$path")
+  done
+  if [ ! -d "$path" ]; then
+    echo "Not a directory: $path" >&2
+    exit 1
+  fi
+done
+
+PATH=$PATH:/usr/sbin:/sbin
+tools='debootstrap flock git groupadd make rsync sudo unshare useradd'
+if [ "$stage" = image ]; then
+  tools="$tools cert-to-efi-sig-list grub-editenv grub-mkimage
+    grub-mkstandalone jq mksquashfs objcopy openssl python3 sbattach
+    sbsign sbverify ukify veritysetup"
+fi
+
+missing=false
+for tool in $tools; do
+  if ! command -v "$tool" >/dev/null; then
+    echo "Missing build tool: $tool" >&2
+    missing=true
+  fi
+done
+
+if [ "$stage" = image ]; then
+  for dir in /usr/lib/grub/i386-efi /usr/lib/grub/x86_64-efi; do
+    if [ ! -d "$dir" ]; then
+      echo "Missing GRUB directory: $dir" >&2
+      missing=true
+    fi
+  done
+  if ! /usr/bin/python3 -IB -c \
+      'import cryptography, pefile; from pydantic import RootModel'; then
+    missing=true
+  fi
+fi
+
+if [ "$missing" = true ]; then
+  echo 'Install the missing prerequisites or run make setup-buildhost.' >&2
+  exit 1
+fi

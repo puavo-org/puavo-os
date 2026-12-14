@@ -163,6 +163,7 @@ help:
 	@echo '    build-debs-ports     build all external Debian packages'
 	@echo '    build-image          build image for the default class'
 	@echo '    build-parts          build all parts'
+	@echo '    check-buildhost      check image build prerequisites without sudo'
 	@echo '    clean                clean debs and parts'
 	@echo '    secure-boot-config   generate PK, KEK, db and dbx certificates'
 	@echo '    help                 display this help and exit'
@@ -175,7 +176,7 @@ help:
 	@echo '    rootfs-shell         spawn shell from Puavo OS rootfs'
 	@echo '    rootfs-sync-repo     sync Puavo OS rootfs repo with the current repo'
 	@echo '    rootfs-update        update Puavo OS rootfs'
-	@echo '    setup-buildhost      some optional setup for buildhost'
+	@echo '    setup-buildhost      install build tools on this host'
 	@echo '    setup-squid          install and configure a local cache (optional)'
 	@echo '    setup-openqa         setup OpenQA on this host'
 	@echo '    setup-wim            setup wim images dir (optional)'
@@ -196,9 +197,10 @@ $(rootfs_dir):
 	@false
 
 .PHONY: rootfs-debootstrap
-rootfs-debootstrap: check-buildhost
+rootfs-debootstrap: check-rootfs-host
 	@[ ! -e '$(rootfs_dir)' ] || \
 		{ echo ERROR: rootfs directory '$(rootfs_dir)' already exists >&2; false; }
+	$(_sudo) mkdir -p '$(dir $(rootfs_dir))'
 	$(_sudo) debootstrap					\
 		--arch='$(target_arch)'				\
 		--include='$(_debootstrap_packages)'	        \
@@ -236,7 +238,7 @@ update-mime-database:
 	$(_sudo) /usr/lib/puavo-ltsp-client/update-mime-database --force
 
 .PHONY: rootfs-image
-rootfs-image:
+rootfs-image: check-buildhost
 	./.aux/run-with-signing-pin $(MAKE) _image_file='$(_image_file)' rootfs-image-locked
 
 # Using -comp lzo instead of gzip, because we prefer to optimize decompression
@@ -286,17 +288,17 @@ prepare-for-squashfs:
 
 # this target requires that this host is running a puavo-os system
 .PHONY: rootfs-install-image
-rootfs-install-image: check-buildhost rootfs-image $(install_image_dir)
+rootfs-install-image: rootfs-image $(install_image_dir)
 	puavo-make-install-disk --source-image '$(image_dir)/$(_image_file)' \
 	    --target-image '$(install_image_dir)/install-$(_image_file)' \
 	    --with-vdi
 
 .PHONY: rootfs-shell
-rootfs-shell: check-buildhost $(rootfs_dir)
+rootfs-shell: check-rootfs-host $(rootfs_dir)
 	$(_builder) sh -c 'cd ~ && exec bash'
 
 .PHONY: rootfs-sync-repo
-rootfs-sync-repo: check-buildhost $(rootfs_dir)
+rootfs-sync-repo: check-rootfs-host $(rootfs_dir)
 	$(_sudo) rsync "--chown=$(_adm_uid):$(_adm_gid)" --chmod=Dg+s,ug+w \
 	    -glopr --delete --exclude /debs/.archive --exclude /debs/.workdir \
 	    --exclude /.module-signing-key.pem \
@@ -307,24 +309,21 @@ rootfs-sync-repo: check-buildhost $(rootfs_dir)
 	    . '$(rootfs_dir)/puavo-os/'
 
 .PHONY: rootfs-update
-rootfs-update: check-buildhost rootfs-sync-repo
+rootfs-update: rootfs-sync-repo
 	$(_container_make) update
+
+.PHONY: check-rootfs-host
+check-rootfs-host:
+	@.aux/check-buildhost rootfs '$(rootfs_dir_base)' '$(rootfs_dir)'
 
 .PHONY: check-buildhost
 check-buildhost:
-	@if [ ! -e "$(PUAVO_ROOTFS)/.is_puavo_buildhost" ]; then \
-           echo 'This host has not been setup as a Puavo OS build host.' >&2; \
-           echo 'Run target "setup-buildhost" first.' >&2; \
-           exit 1; \
-        fi
-	@if [ ! -e /etc/puavo/.is_puavo_buildhost ]; then \
-	    echo 'running target setup-buildhost to setup build host'; \
-	    $(MAKE) setup-buildhost; \
-        fi
+	@.aux/check-buildhost image '$(rootfs_dir_base)' '$(rootfs_dir)' \
+	    '$(image_dir)' '$(install_image_dir)'
 
 .PHONY: setup-buildhost
 setup-buildhost:
-	sudo .aux/setup-buildhost "$(PUAVO_IMAGES)" "$(PUAVO_ROOTFS)"
+	sudo .aux/setup-buildhost
 
 .PHONY: setup-squid
 setup-squid:
