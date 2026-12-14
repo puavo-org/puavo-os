@@ -8,14 +8,18 @@ usage() {
 }
 
 cleanup() {
-  if [ -n "$browser_pid" ]; then
-    kill "$browser_pid" || true
-    browser_pid=
-  fi
-  if [ -n "$xvfb_pid" ]; then
-    kill "$xvfb_pid" || true
-    xvfb_pid=
-  fi
+  local pid result status
+  result=0
+  for pid in "$browser_pid" "$xvfb_pid"; do
+    [ -n "$pid" ] || continue
+    kill "$pid" || true
+    wait "$pid" && continue
+    status=$?
+    [ "$status" -eq 143 ] || result=$status
+  done
+  browser_pid=
+  xvfb_pid=
+  return "$result"
 }
 
 get_browser() {
@@ -232,7 +236,7 @@ if ! check_app_is_installed "$app_id" "$browser_prefs_path"; then
   fi
 fi
 
-cleanup || true
+cleanup
 
 if $setup_only; then
   exit 0
