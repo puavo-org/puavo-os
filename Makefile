@@ -101,6 +101,9 @@ _builder := sudo unshare --mount --uts --root "$(rootfs_dir)" \
               /puavo-os/.aux/exec-in-container "$(_proxy_address)" \
               "$(_machine)" "$(_adm_user)"
 
+# Container makes run behind sudo, outside the host make jobserver.
+_container_make = $(_builder) $(MAKE) -C '/puavo-os'
+
 .PHONY: build-all-images
 build-all-images: check-all-release-names $(patsubst %,build-%-image,$(all_image_classes))
 
@@ -244,7 +247,7 @@ rootfs-image:
 # updating to images made with this.
 .PHONY: rootfs-image-locked
 rootfs-image-locked: check-buildhost $(rootfs_dir) $(image_dir)
-	$(_builder) $(MAKE) -C '/puavo-os' prepare-for-squashfs
+	$(_container_make) prepare-for-squashfs
 	$(_sudo) rsync -a '$(rootfs_dir)/var/cache/' \
 	    '$(rootfs_dir).var_cache_backup/'
 	$(_sudo) .aux/set-image-release '$(rootfs_dir)' \
@@ -297,7 +300,7 @@ rootfs-sync-repo: check-buildhost $(rootfs_dir)
 
 .PHONY: rootfs-update
 rootfs-update: check-buildhost rootfs-sync-repo
-	$(_builder) $(MAKE) -C '/puavo-os' update
+	$(_container_make) update
 
 .PHONY: check-buildhost
 check-buildhost:
