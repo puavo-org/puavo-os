@@ -78,7 +78,14 @@ _image_file  := $(_image_name).img
 # needed by linux build to prepare debian-directory
 _pkgbuild_dependencies := kernel-wedge,python3-dacite,python3-jinja2,python3-pydantic,python3-toml,quilt
 
-_debootstrap_packages  := apt-utils,equivs,git,jq,locales,lsb-release,make,puppet,puppet-module-puppetlabs-sshkeys-core,python3-debian,python3-requests,sudo,wget,$(_pkgbuild_dependencies)
+_debootstrap_packages  := apt-utils,equivs,git,jq,locales,lsb-release,make,puppet,puppet-module-puppetlabs-sshkeys-core,python3-debian,python3-requests,sudo,wget
+
+_builder_for = $(or $($(1)_debs_builder),$(1))
+_debs_builder := $(call _builder_for,$(image_class))
+
+ifeq "$(_rootfs_role)" "builder"
+  _debootstrap_packages := $(_debootstrap_packages),$(_pkgbuild_dependencies)
+endif
 
 _cache_configured := $(shell grep -qs puavo-os /etc/squid/squid.conf \
 			 && echo true || echo false)
@@ -163,6 +170,7 @@ help:
 	@echo '    build-debs-ports     build all external Debian packages'
 	@echo '    build-image          build image for the default class'
 	@echo '    build-parts          build all parts'
+	@echo '    builder-update       build Debian packages in the builder rootfs'
 	@echo '    check-buildhost      check image build prerequisites without sudo'
 	@echo '    clean                clean debs and parts'
 	@echo '    secure-boot-config   generate PK, KEK, db and dbx certificates'
@@ -174,6 +182,7 @@ help:
 	@echo '    rootfs-image         pack rootfs to a squashfs image'
 	@echo '    rootfs-install-image make rootfs-image with installation images'
 	@echo '    rootfs-shell         spawn shell from Puavo OS rootfs'
+	@echo '    rootfs-sync-debs     sync Puavo OS rootfs debs with its builder'
 	@echo '    rootfs-sync-repo     sync Puavo OS rootfs repo with the current repo'
 	@echo '    rootfs-update        update Puavo OS rootfs'
 	@echo '    setup-buildhost      install build tools on this host'
@@ -193,9 +202,16 @@ help:
 	@echo '    mirror_dir           Mirror directory (for images and rdiffs)'
 	@echo '    rootfs_dir           Puavo OS rootfs directory [$(rootfs_dir)]'
 
+ifneq ($(filter rootfs-debootstrap,$(MAKECMDGOALS)),)
+$(rootfs_dir): rootfs-debootstrap
+else ifeq "$(_rootfs_role)" "builder"
+$(rootfs_dir):
+	$(MAKE) rootfs-debootstrap
+else
 $(rootfs_dir):
 	@echo ERROR: rootfs does not exist, make rootfs-debootstrap first >&2
 	@false
+endif
 
 .PHONY: rootfs-debootstrap
 rootfs-debootstrap: check-rootfs-host
@@ -239,7 +255,9 @@ update-mime-database:
 	$(_sudo) /usr/lib/puavo-ltsp-client/update-mime-database --force
 
 .PHONY: rootfs-image
-rootfs-image: check-buildhost
+rootfs-image: check-buildhost \
+    $(filter rootfs-debootstrap rootfs-sync-repo rootfs-sync-debs rootfs-update,\
+        $(MAKECMDGOALS))
 	./.aux/run-with-signing-pin $(MAKE) _image_file='$(_image_file)' rootfs-image-locked
 
 # Using -comp lzo instead of gzip, because we prefer to optimize decompression
@@ -309,9 +327,31 @@ rootfs-sync-repo: check-rootfs-host $(rootfs_dir)
 	    --filter='risk /tests/***' --filter='protect *' \
 	    . '$(rootfs_dir)/puavo-os/'
 
-.PHONY: rootfs-update
+.PHONY: rootfs-update rootfs-sync-debs builder-update
+rootfs-update: rootfs-sync-debs
 rootfs-update: rootfs-sync-repo
 	$(_container_make) update
+
+rootfs-sync-debs: builder-update
+builder-update: update-builder-$(_debs_builder)
+
+# Keep the writer lock until every consumer has its archive and signing key.
+_snapshots := $(addsuffix /puavo-os/debs/.archive,$(_snapshot_dirs))
+.PHONY: builder-update-locked build-archive-locked $(_snapshots)
+builder-update-locked: build-archive-locked $(_snapshots)
+
+build-archive-locked: rootfs-sync-repo
+	$(_container_make) build-archive
+
+$(_snapshots): %/puavo-os/debs/.archive: build-archive-locked
+	$(_sudo) rsync -a --delete \
+	    --link-dest='$(rootfs_dir)/puavo-os/debs/.archive/' \
+	    '$(rootfs_dir)/puavo-os/debs/.archive/' '$@/'
+	$(_sudo) sh -c \
+	    '[ ! -e "$$1" ] || install -m 600 -o "$$3" -g "$$4" "$$1" "$$2"' - \
+	    '$(rootfs_dir)/puavo-os/.module-signing-key.pem' \
+	    '$*/puavo-os/.module-signing-key.pem' \
+	    '$(_adm_uid)' '$(_adm_gid)'
 
 .PHONY: check-rootfs-host
 check-rootfs-host:
@@ -371,10 +411,16 @@ install-secure-boot-certificates:
 	$(_sudo) install -D -o root -g root -m 644 -t /etc/puavo-conf/ \
 	    config/boot/slab/verifier/uki/keys/secure-boot*.der
 
-.PHONY: update
-update: prepare install-pcr-public-keys install-secure-boot-certificates /etc/puavo-conf/image.json /etc/puavo-conf/rootca.pem
+.PHONY: build-archive
+build-archive: prepare
+	$(MAKE) -C debs refresh-apt
+	$(_sudo) apt-get dist-upgrade -V -y			\
+		-o Dpkg::Options::="--force-confdef"	\
+		-o Dpkg::Options::="--force-confold"
 	$(MAKE) build
 
+.PHONY: update
+update: prepare install-pcr-public-keys install-secure-boot-certificates /etc/puavo-conf/image.json /etc/puavo-conf/rootca.pem
 	$(_sudo) apt-get update
 	$(_sudo) apt-get dist-upgrade -V -y			\
 		-o Dpkg::Options::="--force-confdef"	\
@@ -383,7 +429,6 @@ update: prepare install-pcr-public-keys install-secure-boot-certificates /etc/pu
 	$(MAKE) apply-rules
 
 	# clean up some cruft from images
-	$(MAKE) -C debs remove-build-deps
 	$(_sudo) apt-get -y autoremove
 
 	$(_sudo) puavo-pkg gc-installations
@@ -392,8 +437,7 @@ update: prepare install-pcr-public-keys install-secure-boot-certificates /etc/pu
 	$(_sudo) .aux/update-initrd
 	$(_sudo) systemd-sysusers
 
-	# do one more fixup because remove-build-deps and autoremove might
-	# mess up some things
+	# do one more fixup because autoremove might mess up some things
 	$(MAKE) apply-rules
 
 .PHONY: prepare
@@ -455,6 +499,28 @@ $(patsubst %,check-%-release-name,$(all_image_classes)):
             echo "    make $(patsubst check-%-release-name,%,$@)_release_name=YOURRELEASE ..." >&2; \
 	    exit 1; \
 	fi
+
+_builders := $(_debs_builder)
+
+# Recursive recipes run under make -n, but the lock directory is not created.
+ifeq (,$(findstring n,$(firstword -$(MAKEFLAGS))))
+  _lock_builder = flock '$(rootfs_dir_base)/.builder-$*.lock'
+endif
+
+# A standalone update snapshots into the selected, already existing rootfs.
+ifneq ($(filter rootfs-update rootfs-sync-debs,$(MAKECMDGOALS)),)
+update-builder-$(_debs_builder): $(rootfs_dir)
+update-builder-$(_debs_builder): _standalone_rootfs := $(rootfs_dir)
+endif
+
+.PHONY: $(_builders:%=update-builder-%)
+$(_builders:%=update-builder-%): update-builder-%: check-rootfs-host
+	$(_sudo) mkdir -p '$(rootfs_dir_base)/.builder-$*.lock'
+	$(_lock_builder) $(MAKE) _rootfs_role=builder image_class='$*' \
+	    rootfs_dir='$(abspath $(rootfs_dir_base)/builder-$*)' \
+	    _snapshot_dirs='$(sort $(_destinations))' builder-update-locked
+
+_destinations = $(_standalone_rootfs)
 
 .PHONY: $(patsubst %,build-%-image,$(all_image_classes))
 .SECONDEXPANSION:

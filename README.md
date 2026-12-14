@@ -37,6 +37,13 @@ To build a Puavo OS image:
     make rootfs-update
     make rootfs-image
 
+The `rootfs-update` target first builds the Debian packages in a
+separate builder rootfs (`builder-${class}` next to the image rootfs)
+and copies the resulting archive into the image rootfs. The builder
+persists between builds, so unchanged packages are not rebuilt. Each builder
+refreshes APT at startup and again when the local archive changes. A failed
+refresh stops the build and is retried on the next run.
+
 Run `make help` to get help.
 
 Note: As the build process scouts some parameters from the runtime
