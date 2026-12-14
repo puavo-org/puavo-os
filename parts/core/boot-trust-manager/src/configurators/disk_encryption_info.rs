@@ -2,13 +2,15 @@ use std::{
     fs,
     io::{self, Write},
     os::unix::fs::PermissionsExt,
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 use serde::Serialize;
 
 use crate::{
+    configurators::Configurator,
     devices::boot_vault::BootVault,
+    display::UserDisplay,
     error::PuavoError,
     luks::{ciphers, tokens::LuksTpmTokenManager},
 };
@@ -84,18 +86,6 @@ impl DiskEncryptionInfo {
     }
 }
 
-pub fn report(
-    boot_vault: &mut BootVault,
-    primary_partition: &mut LuksTpmTokenManager,
-) -> Result<(), PuavoError> {
-    report_to(
-        boot_vault.device_mut(),
-        primary_partition,
-        Path::new(RECOVERY_BUNDLE_PATH),
-        Path::new(INFO_PATH),
-    )
-}
-
 /// Collect encryption information and write it to the specified report path.
 /// Both LUKS managers must refer to the current installation.
 pub fn report_to(
@@ -112,11 +102,78 @@ pub fn report_to(
     .write(report_path)
 }
 
-pub fn report_unencrypted() -> Result<(), PuavoError> {
-    report_unencrypted_to(Path::new(INFO_PATH))
-}
-
 /// Write an explicitly unencrypted installation report to the given path.
 pub fn report_unencrypted_to(report_path: &Path) -> Result<(), PuavoError> {
     DiskEncryptionInfo::unencrypted().write(report_path)
+}
+
+pub struct DiskEncryptionInfoConfigurator {
+    recovery_bundle_path: PathBuf,
+    report_path: PathBuf,
+}
+
+impl DiskEncryptionInfoConfigurator {
+    pub fn new() -> Vec<Self> {
+        vec![Self::with_paths(
+            Path::new(RECOVERY_BUNDLE_PATH),
+            Path::new(INFO_PATH),
+        )]
+    }
+
+    /// Allow reporting to use alternate paths, including in integration tests.
+    pub fn with_paths(recovery_bundle_path: &Path, report_path: &Path) -> Self {
+        Self {
+            recovery_bundle_path: recovery_bundle_path.to_path_buf(),
+            report_path: report_path.to_path_buf(),
+        }
+    }
+}
+
+impl Configurator for DiskEncryptionInfoConfigurator {
+    fn activate(
+        &self,
+        _boot_vault: &mut BootVault,
+        _primary_partition: &mut LuksTpmTokenManager,
+    ) -> Result<bool, PuavoError> {
+        Ok(true)
+    }
+
+    fn configure(
+        &mut self,
+        boot_vault: &mut BootVault,
+        primary_partition: &mut LuksTpmTokenManager,
+        _display: &dyn UserDisplay,
+    ) -> Result<(), PuavoError> {
+        if let Err(error) = report_to(
+            boot_vault.device_mut(),
+            primary_partition,
+            &self.recovery_bundle_path,
+            &self.report_path,
+        ) {
+            log::warn!("Failed to report disk encryption info: {error}");
+        }
+        Ok(())
+    }
+
+    fn name(&self) -> &'static str {
+        "Disk encryption info"
+    }
+
+    fn postconfigure(
+        &mut self,
+        result: &Result<(), PuavoError>,
+    ) -> Result<(), PuavoError> {
+        // Preserve the existing Puavo reporting convention for these
+        // expected setup errors; other errors do not establish this state.
+        if matches!(
+            result,
+            Err(PuavoError::NoEFIBootDisk(_)
+                | PuavoError::NoBootVault
+                | PuavoError::NoEFIPartition
+                | PuavoError::NoPrimaryLuksPartition)
+        ) {
+            report_unencrypted_to(&self.report_path)?;
+        }
+        Ok(())
+    }
 }
