@@ -176,12 +176,14 @@ help:
 	@echo '    rootfs-sync-repo     sync Puavo OS rootfs repo with the current repo'
 	@echo '    rootfs-update        update Puavo OS rootfs'
 	@echo '    setup-buildhost      some optional setup for buildhost'
+	@echo '    setup-squid          install and configure a local cache (optional)'
 	@echo '    setup-openqa         setup OpenQA on this host'
 	@echo '    setup-wim            setup wim images dir (optional)'
 	@echo '    update               update Puavo OS localhost'
 	@echo '    upload-debs          upload debs to remote archive'
 	@echo
 	@echo 'Variables:'
+	@echo '    PUAVO_CACHE_PROXY    existing cache proxy (host:port)'
 	@echo '    debootstrap_mirror   debootstrap mirror [$(debootstrap_mirror)]'
 	@echo '    image_dir            directory for images [$(image_dir)]'
 	@echo '    install_image_dir    directory for install images [\$(image_dir)/install]'
@@ -322,8 +324,11 @@ check-buildhost:
 
 .PHONY: setup-buildhost
 setup-buildhost:
-	sudo .aux/setup-buildhost "$(PUAVO_IMAGES)" "$(PUAVO_ROOTFS)" \
-	    "$(PUAVO_SQUID_CACHE_DIR)"
+	sudo .aux/setup-buildhost "$(PUAVO_IMAGES)" "$(PUAVO_ROOTFS)"
+
+.PHONY: setup-squid
+setup-squid:
+	sudo .aux/setup-squid '$(abspath $(PUAVO_SQUID_CACHE_DIR))'
 
 .PHONY: setup-openqa
 setup-openqa:

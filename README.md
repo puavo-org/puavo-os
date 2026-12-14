@@ -19,6 +19,11 @@ To setup build host, run (with sudo or as root):
 
     sudo make setup-buildhost
 
+Caching is optional. Set `PUAVO_CACHE_PROXY=host:port` to use an existing
+proxy. To provision a local cache instead, run `make setup-squid`. This
+replaces the host's Squid configuration and restarts the service. Builds
+automatically detect the Puavo Squid configuration.
+
 To build Puavo OS image, run:
 
     make rootfs-debootstrap
