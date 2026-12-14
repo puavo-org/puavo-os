@@ -112,7 +112,7 @@ trigger_pwa_installation() {
       break
     fi
     sleep 0.1
-    i=$(($i + 1))
+    i=$((i + 1))
   done
 
   if $setup_only; then
@@ -134,7 +134,7 @@ wait_for_app_installation() {
       return 0
     fi
     sleep 1
-    i=$(($i + 1))
+    i=$((i + 1))
   done
 
   return 1
@@ -149,7 +149,7 @@ check_app_is_installed() {
                      '.web_app_install_metrics[$app_id]' \
                      "$browser_prefs_path" 2>/dev/null || true)"
 
-  if [ -n "$install_info" -a "$install_info" != 'null' ]; then
+  if [ -n "$install_info" ] && [ "$install_info" != 'null' ]; then
     return 0
   fi
 
