@@ -110,6 +110,7 @@ pub fn report_unencrypted_to(report_path: &Path) -> Result<(), PuavoError> {
 pub struct DiskEncryptionInfoConfigurator {
     recovery_bundle_path: PathBuf,
     report_path: PathBuf,
+    collected_info: Option<Result<DiskEncryptionInfo, PuavoError>>,
 }
 
 impl DiskEncryptionInfoConfigurator {
@@ -125,6 +126,7 @@ impl DiskEncryptionInfoConfigurator {
         Self {
             recovery_bundle_path: recovery_bundle_path.to_path_buf(),
             report_path: report_path.to_path_buf(),
+            collected_info: None,
         }
     }
 }
@@ -144,14 +146,13 @@ impl Configurator for DiskEncryptionInfoConfigurator {
         primary_partition: &mut LuksTpmTokenManager,
         _display: &dyn UserDisplay,
     ) -> Result<(), PuavoError> {
-        if let Err(error) = report_to(
+        self.collected_info = Some(DiskEncryptionInfo::collect(
             boot_vault.device_mut(),
             primary_partition,
             &self.recovery_bundle_path,
-            &self.report_path,
-        ) {
-            log::warn!("Failed to report disk encryption info: {error}");
-        }
+        ));
+
+        // return Ok also in case of errors above
         Ok(())
     }
 
@@ -163,17 +164,27 @@ impl Configurator for DiskEncryptionInfoConfigurator {
         &mut self,
         result: &Result<(), PuavoError>,
     ) -> Result<(), PuavoError> {
-        // Preserve the existing Puavo reporting convention for these
-        // expected setup errors; other errors do not establish this state.
-        if matches!(
-            result,
-            Err(PuavoError::NoEFIBootDisk(_)
+        let collected_info = self.collected_info.take();
+
+        match result {
+            Ok(()) => {
+                if let Some(info) = collected_info {
+                    info?.write(&self.report_path)?;
+                }
+            }
+
+            Err(
+                PuavoError::NoEFIBootDisk(_)
                 | PuavoError::NoBootVault
                 | PuavoError::NoEFIPartition
-                | PuavoError::NoPrimaryLuksPartition)
-        ) {
-            report_unencrypted_to(&self.report_path)?;
+                | PuavoError::NoPrimaryLuksPartition,
+            ) => {
+                report_unencrypted_to(&self.report_path)?;
+            }
+
+            Err(_) => {}
         }
+
         Ok(())
     }
 }
