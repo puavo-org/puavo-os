@@ -56,6 +56,8 @@ reset_debian_targets := $(_pkgs_ports:%=reset-debian-%)
 
 _workdir = .workdir
 
+.NOTPARALLEL:
+
 .PHONY: all
 all: $(_dpkg_buildpackage)
 

@@ -108,6 +108,7 @@ _container_make = $(_builder) $(MAKE) -C '/puavo-os'
 build-all-images: check-all-release-names $(patsubst %,build-%-image,$(all_image_classes))
 
 .PHONY: build
+.NOTPARALLEL: build
 build: build-debs-ports build-debs-parts
 
 .PHONY: build-debs-cloud
