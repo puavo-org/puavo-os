@@ -231,7 +231,7 @@ update-mime-database:
 
 .PHONY: rootfs-image
 rootfs-image:
-	./.aux/run-with-signing-pin $(MAKE) rootfs-image-locked
+	./.aux/run-with-signing-pin $(MAKE) _image_file='$(_image_file)' rootfs-image-locked
 
 # Using -comp lzo instead of gzip, because we prefer to optimize decompression
 # speed for faster boots, even though image sizes are slightly bigger than with
