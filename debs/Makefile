@@ -120,15 +120,19 @@ _pool_packages := $(wildcard $(addprefix .archive/pool/*/*.,deb udeb ddeb))
 
 .archive/Packages: $(_pool_packages) $(wildcard .archive/pool .archive/pool/*/)
 	mkdir -p .archive/pool
-	cd .archive && apt-ftparchive packages pool > Packages
+	cd .archive && apt-ftparchive packages pool > .Packages.tmp
+	@awk -v expected=$(words $(_pool_packages)) \
+	    '/^Filename: / { n++ } END { exit (n + 0 != expected) }' \
+	    .archive/.Packages.tmp || { echo 'Incomplete Packages index' >&2; exit 1; }
+	mv .archive/.Packages.tmp $@
 
 .archive/Packages.gz: .archive/Packages
 	gzip -f -k $<
 
 .archive/Release: .archive/Packages.gz
-	cd .archive && apt-ftparchive \
+	cd .archive && rm -f Release && apt-ftparchive \
 	    -o APT::FTPArchive::Release::Origin=puavo-os-local release . \
-	    > Release
+	    > .Release.tmp && mv .Release.tmp Release
 
 .PHONY: $(reset_debian_targets)
 $(reset_debian_targets): reset-debian-%: %
