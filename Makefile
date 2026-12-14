@@ -295,7 +295,12 @@ rootfs-shell: check-buildhost $(rootfs_dir)
 .PHONY: rootfs-sync-repo
 rootfs-sync-repo: check-buildhost $(rootfs_dir)
 	$(_sudo) rsync "--chown=$(_adm_uid):$(_adm_gid)" --chmod=Dg+s,ug+w \
-	    -glopr --exclude debs/.archive --exclude debs/.workdir \
+	    -glopr --delete --exclude /debs/.archive --exclude /debs/.workdir \
+	    --exclude /.module-signing-key.pem \
+	    --filter='risk /.aux/***' --filter='risk /cloud/***' \
+	    --filter='risk /config/***' --filter='risk /debs/***' \
+	    --filter='risk /parts/***' --filter='risk /rules/***' \
+	    --filter='risk /tests/***' --filter='protect *' \
 	    . '$(rootfs_dir)/puavo-os/'
 
 .PHONY: rootfs-update
