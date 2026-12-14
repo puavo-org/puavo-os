@@ -1,4 +1,8 @@
-use std::path::PathBuf;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 use serial_test::serial;
 use tempfile::NamedTempFile;
@@ -177,6 +181,11 @@ fn test_dictionary_lockout_and_clear() {
         "TPM should not be locked out initially"
     );
 
+    // The clear needs a lockout auth. On a device the installer or the PIN
+    // reconfiguration sets it. The enrollment above does not.
+    let auth_file = write_temporary_file(TEST_LOCKOUT_AUTH);
+    set_lockout_auth(auth_file.path());
+
     // TPM is configured to allow 8 attempts
     let wrong_passwords: Vec<&str> = (0..9).map(|_| "wrong_password").collect();
     let display: Box<dyn UserDisplay> =
@@ -195,9 +204,6 @@ fn test_dictionary_lockout_and_clear() {
     );
 
     // Now test clearing the lockout
-    // Create lockout auth file (empty for test TPM)
-    let auth_file = NamedTempFile::new().expect("Failed to create auth file");
-
     let result = clear_dictionary_lockout(auth_file.path());
     assert!(result.is_ok(), "Clearing lockout should succeed");
 
@@ -206,6 +212,74 @@ fn test_dictionary_lockout_and_clear() {
         !is_in_lockout().expect("Failed to check lockout status"),
         "TPM should not be locked out after clearing"
     );
+}
+
+#[test]
+#[serial]
+fn test_clear_dictionary_lockout_skipped_without_lockout_auth() {
+    let auth_file = write_temporary_file(TEST_LOCKOUT_AUTH);
+    let wrong_auth_file = write_temporary_file(WRONG_LOCKOUT_AUTH);
+
+    // When the TPM has a lockout auth, a clear with a wrong value is
+    // attempted and locks the lockout auth out. The right value is then
+    // refused too.
+    tpm::reset();
+    set_lockout_auth(auth_file.path());
+
+    let result = clear_dictionary_lockout(wrong_auth_file.path());
+    assert!(result.is_err(), "Clearing with a wrong lockout auth should fail");
+
+    let result = clear_dictionary_lockout(auth_file.path());
+    assert!(
+        result.is_err(),
+        "The lockout auth should be locked out after a wrong value"
+    );
+
+    // The test deliberately sets no lockout auth after this reset. Without
+    // a lockout auth the same clear is skipped and locks nothing out.
+    tpm::reset();
+
+    let result = clear_dictionary_lockout(wrong_auth_file.path());
+    assert!(
+        result.is_ok(),
+        "Clearing should be skipped on a TPM without a lockout auth: {:?}",
+        result.err()
+    );
+
+    // Setting a lockout auth would fail if the lockout auth were locked out.
+    set_lockout_auth(auth_file.path());
+
+    let result = clear_dictionary_lockout(auth_file.path());
+    assert!(
+        result.is_ok(),
+        "The lockout auth should not be locked out: {:?}",
+        result.err()
+    );
+}
+
+/// Lockout auth that the tests give the TPM.
+const TEST_LOCKOUT_AUTH: &str = "test-lockout-auth";
+
+/// Lockout auth that differs from the one the tests give the TPM.
+const WRONG_LOCKOUT_AUTH: &str = "wrong-lockout-auth";
+
+/// Writes content to a new temporary file.
+fn write_temporary_file(content: &str) -> NamedTempFile {
+    let file = NamedTempFile::new().expect("Failed to create temporary file");
+    fs::write(file.path(), content).expect("Failed to write temporary file");
+
+    file
+}
+
+/// Sets the TPM lockout auth to the value in a file.
+fn set_lockout_auth(auth_file: &Path) {
+    let status = Command::new("tpm2")
+        .arg("changeauth")
+        .arg("--object-context=lockout")
+        .arg(format!("file:{}", auth_file.display()))
+        .status()
+        .expect("Failed to execute 'tpm2 changeauth'");
+    assert!(status.success(), "Command 'tpm2 changeauth' failed");
 }
 
 /// Drive the TPM into lockout by mounting with many wrong PINs. A PIN bound
