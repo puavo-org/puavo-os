@@ -15,7 +15,7 @@ use crate::{
     luks::{ciphers, tokens::LuksTpmTokenManager},
 };
 
-const INFO_PATH: &str = "/run/puavo/puavo-disk-encryption.json";
+const INFO_PATH: &str = "/run/puavo/disk-encryption.json";
 
 const RECOVERY_BUNDLE_PATH: &str = "/boot/efi/EFI/puavo/recovery.json";
 
