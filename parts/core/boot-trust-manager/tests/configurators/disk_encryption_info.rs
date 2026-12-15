@@ -58,14 +58,16 @@ fn expected_report(
     tpm_pin_required: bool,
     disk_passphrase_set: bool,
     recovery_bundle_exists: bool,
+    secure_boot_db_version: Option<u64>,
+    secure_boot_dbx_version: Option<u64>,
 ) -> Value {
     json!({
         "encrypted": encrypted,
         "tpm_pin_required": tpm_pin_required,
         "disk_passphrase_set": disk_passphrase_set,
         "recovery_bundle_exists": recovery_bundle_exists,
-        "secure_boot_db_version": null,
-        "secure_boot_dbx_version": null,
+        "secure_boot_db_version": secure_boot_db_version,
+        "secure_boot_dbx_version": secure_boot_dbx_version,
     })
 }
 
@@ -189,7 +191,116 @@ fn unencrypted_report() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("puavo/report.json");
     report_unencrypted_to(&path).unwrap();
-    assert_eq!(read_report(&path), expected_report(false, false, false, false));
+    assert_eq!(
+        read_report(&path),
+        expected_report(false, false, false, false, None, None),
+    );
+}
+
+#[test]
+#[serial]
+fn secure_boot_database_versions() {
+    let images = TestImages::new();
+    let mut vault = open_image(&images.vault);
+    let mut primary = open_image(&images.primary);
+
+    let db_path = images.directory.path().join("db.enrolled.json");
+    let dbx_path = images.directory.path().join("dbx.enrolled.json");
+
+    // Neither database has been enrolled.
+    assert_eq!(
+        images.report(&mut vault, &mut primary),
+        expected_report(true, false, false, false, None, None),
+    );
+
+    // Only db has been enrolled.
+    fs::write(&db_path, r#"{"digest":"test-db","built":20261214093000}"#)
+        .unwrap();
+    assert_eq!(
+        images.report(&mut vault, &mut primary),
+        expected_report(true, false, false, false, Some(20261214093000), None),
+    );
+
+    // Both databases have been enrolled, with different versions.
+    fs::write(&dbx_path, r#"{"digest":"test-dbx","built":20261212081500}"#)
+        .unwrap();
+    assert_eq!(
+        images.report(&mut vault, &mut primary),
+        expected_report(
+            true,
+            false,
+            false,
+            false,
+            Some(20261214093000),
+            Some(20261212081500),
+        ),
+    );
+
+    // Only dbx remains.
+    fs::remove_file(&db_path).unwrap();
+    assert_eq!(
+        images.report(&mut vault, &mut primary),
+        expected_report(true, false, false, false, None, Some(20261212081500)),
+    );
+}
+
+#[test]
+#[serial]
+fn secure_boot_database_version_update() {
+    let images = TestImages::new();
+    let mut vault = open_image(&images.vault);
+    let mut primary = open_image(&images.primary);
+    let path = images.directory.path().join("db.enrolled.json");
+
+    fs::write(&path, r#"{"digest":"old-db","built":20261214093000}"#)
+        .unwrap();
+    assert_eq!(
+        images.report(&mut vault, &mut primary),
+        expected_report(true, false, false, false, Some(20261214093000), None),
+    );
+
+    fs::write(&path, r#"{"digest":"new-db","built":20261215093000}"#)
+        .unwrap();
+    assert_eq!(
+        images.report(&mut vault, &mut primary),
+        expected_report(true, false, false, false, Some(20261215093000), None),
+    );
+}
+
+#[test]
+#[serial]
+fn malformed_secure_boot_database_record() {
+    let images = TestImages::new();
+    let mut vault = open_image(&images.vault);
+    let mut primary = open_image(&images.primary);
+    let db_path = images.directory.path().join("db.enrolled.json");
+    let dbx_path = images.directory.path().join("dbx.enrolled.json");
+
+    fs::write(&dbx_path, r#"{"digest":"test-dbx","built":20261212081500}"#)
+        .unwrap();
+
+    for malformed in [
+        "",
+        "not JSON",
+        "{}",
+        r#"{"digest":"test-db"}"#,
+        r#"{"digest":"test-db","built":"invalid"}"#,
+        r#"{"digest":"test-db","built":-1}"#,
+    ] {
+        fs::write(&db_path, malformed).unwrap();
+        assert_eq!(
+            images.report(&mut vault, &mut primary),
+            expected_report(
+                true,
+                false,
+                false,
+                false,
+                None,
+                Some(20261212081500),
+            ),
+            "Unexpected report for malformed record: {malformed:?}",
+        );
+    }
 }
 
 #[test]
@@ -203,7 +314,7 @@ fn disk_passphrase_is_detected_on_primary_partition() {
         let mut primary = open_image(&images.primary);
         assert_eq!(
             images.report(&mut vault, &mut primary),
-            expected_report(true, false, false, false),
+            expected_report(true, false, false, false, None, None),
         );
     }
 
@@ -213,7 +324,7 @@ fn disk_passphrase_is_detected_on_primary_partition() {
         let mut primary = open_image(&images.primary);
         assert_eq!(
             images.report(&mut vault, &mut primary),
-            expected_report(true, false, true, false),
+            expected_report(true, false, true, false, None, None),
         );
     }
 
@@ -221,7 +332,7 @@ fn disk_passphrase_is_detected_on_primary_partition() {
     let mut primary = open_image(&images.primary);
     assert_eq!(
         images.report(&mut vault, &mut primary),
-        expected_report(true, false, false, false),
+        expected_report(true, false, false, false, None, None),
     );
 }
 
@@ -235,17 +346,17 @@ fn recovery_bundle_presence() {
 
     assert_eq!(
         images.report(&mut vault, &mut primary),
-        expected_report(true, false, false, false),
+        expected_report(true, false, false, false, None, None),
     );
     fs::write(&path, b"{}").unwrap();
     assert_eq!(
         images.report(&mut vault, &mut primary),
-        expected_report(true, false, false, true),
+        expected_report(true, false, false, true, None, None),
     );
     fs::remove_file(&path).unwrap();
     assert_eq!(
         images.report(&mut vault, &mut primary),
-        expected_report(true, false, false, false),
+        expected_report(true, false, false, false, None, None),
     );
 }
 
@@ -258,7 +369,7 @@ fn tpm_pin_requirement() {
         let mut primary = open_image(&images.primary);
         assert_eq!(
             images.report(&mut vault, &mut primary),
-            expected_report(true, pin, false, false),
+            expected_report(true, pin, false, false, None, None),
         );
     };
 
@@ -295,24 +406,24 @@ fn reloads_tpm_metadata() {
 
     assert_eq!(
         images.report(&mut vault, &mut primary),
-        expected_report(true, false, false, false),
+        expected_report(true, false, false, false, None, None),
     );
     // Change the header externally while retaining the original manager,
     // as happens during systemd-cryptenroll.
     images.import_token(0, tpm_token(Some(true)), false);
     assert_eq!(
         images.report(&mut vault, &mut primary),
-        expected_report(true, true, false, false),
+        expected_report(true, true, false, false, None, None),
     );
     images.import_token(0, tpm_token(Some(false)), true);
     assert_eq!(
         images.report(&mut vault, &mut primary),
-        expected_report(true, false, false, false),
+        expected_report(true, false, false, false, None, None),
     );
     images.remove_token(0);
     assert_eq!(
         images.report(&mut vault, &mut primary),
-        expected_report(true, false, false, false),
+        expected_report(true, false, false, false, None, None),
     );
 }
 
@@ -321,12 +432,15 @@ fn reloads_tpm_metadata() {
 fn replaces_existing_report() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("report.json");
-    let old_report = expected_report(true, true, true, true);
+    let old_report = expected_report(true, true, true, true, None, None);
     fs::write(&path, serde_json::to_vec(&old_report).unwrap()).unwrap();
     let old_file = fs::File::open(&path).unwrap();
 
     report_unencrypted_to(&path).unwrap();
-    assert_eq!(read_report(&path), expected_report(false, false, false, false));
+    assert_eq!(
+        read_report(&path),
+        expected_report(false, false, false, false, None, None),
+    );
 
     // A reader holding the previous inode must still see the old report.
     // This distinguishes atomic replacement from truncation and rewriting.
