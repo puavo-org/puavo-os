@@ -18,7 +18,7 @@ use boot_trust_manager::{
 // are needed to inspect LUKS2 metadata.
 const IMAGE_SIZE: u64 = 32 * 1024 * 1024;
 
-fn cryptsetup(command: &mut Command) {
+fn run(command: &mut Command) {
     let output = command.stdin(Stdio::null()).output().unwrap();
     assert!(
         output.status.success(),
@@ -30,7 +30,7 @@ fn cryptsetup(command: &mut Command) {
 fn format_image(path: &Path, key: &Path) {
     fs::File::create(path).unwrap().set_len(IMAGE_SIZE).unwrap();
     // Use a low PBKDF cost only for these disposable test images.
-    cryptsetup(
+    run(
         Command::new("cryptsetup")
             .args([
                 "luksFormat",
@@ -96,7 +96,7 @@ impl TestImages {
     }
 
     fn add_passphrase(&self, image: &Path) {
-        cryptsetup(
+        run(
             Command::new("cryptsetup")
                 .args([
                     "luksAddKey",
@@ -114,7 +114,7 @@ impl TestImages {
     }
 
     fn remove_passphrase(&self, image: &Path) {
-        cryptsetup(
+        run(
             Command::new("cryptsetup")
                 .args(["luksRemoveKey", "--batch-mode"])
                 .arg(image)
@@ -139,11 +139,11 @@ impl TestImages {
         if replace {
             command.arg("--token-replace");
         }
-        cryptsetup(command.arg(&self.vault));
+        run(command.arg(&self.vault));
     }
 
     fn remove_token(&self, id: u32) {
-        cryptsetup(
+        run(
             Command::new("cryptsetup")
                 .args(["token", "remove", "--token-id"])
                 .arg(id.to_string())
