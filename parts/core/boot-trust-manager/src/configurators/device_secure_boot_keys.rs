@@ -90,7 +90,10 @@ impl Configurator for DeviceSecureBootKeysConfigurator {
         _boot_vault: &mut BootVault,
         _primary_partition: &mut LuksTpmTokenManager,
     ) -> Result<Activation, PuavoError> {
-        Ok(Activation::Active)
+        // Does make changes but these are normal operations on every boot,
+        // so mark as passive so that diagnostics updates are not triggered
+        // on every boot.
+        Ok(Activation::Passive)
     }
 
     fn configure(
