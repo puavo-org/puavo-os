@@ -78,24 +78,42 @@ impl DiskEncryptionInfo {
     }
 
     fn write(&self, path: &Path) -> Result<(), PuavoError> {
+        let report_error =
+            |operation, source| PuavoError::DiskEncryptionReportError {
+                operation,
+                path: path.to_path_buf(),
+                source,
+            };
+
         let directory = path.parent().ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "Report path has no parent directory",
+            report_error(
+                "determine parent directory",
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "Path has no parent directory",
+                ),
             )
         })?;
 
-        fs::create_dir_all(directory)?;
-        let mut file = tempfile::NamedTempFile::new_in(directory)?;
+        fs::create_dir_all(directory)
+            .map_err(|error| report_error("create directory", error))?;
 
-        serde_json::to_writer_pretty(&mut file, self)
-            .map_err(io::Error::other)?;
+        let mut file = tempfile::NamedTempFile::new_in(directory)
+            .map_err(|error| report_error("create temporary file", error))?;
 
-        writeln!(file)?;
+        serde_json::to_writer_pretty(&mut file, self).map_err(|error| {
+            report_error("serialize JSON", io::Error::other(error))
+        })?;
 
-        file.as_file().set_permissions(fs::Permissions::from_mode(0o600))?;
+        writeln!(file).map_err(|error| report_error("write newline", error))?;
 
-        file.persist(path).map_err(|error| error.error)?;
+        file.as_file()
+            .set_permissions(fs::Permissions::from_mode(0o600))
+            .map_err(|error| report_error("set file permissions", error))?;
+
+        file.persist(path).map_err(|error| {
+            report_error("persist temporary file", error.error)
+        })?;
 
         Ok(())
     }
