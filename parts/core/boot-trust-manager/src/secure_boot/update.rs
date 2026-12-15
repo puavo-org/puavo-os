@@ -96,6 +96,12 @@ pub struct EnrolledDatabase {
     built: u64,
 }
 
+impl EnrolledDatabase {
+    pub fn built(&self) -> u64 {
+        self.built
+    }
+}
+
 /// The database installed in an image for one Secure Boot variable and its
 /// build date.
 #[derive(Debug, Clone)]
