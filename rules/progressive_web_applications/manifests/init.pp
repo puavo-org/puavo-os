@@ -7,7 +7,7 @@ class progressive_web_applications {
     exec {
       "/usr/local/lib/puavo-setup-pwa ${pwa_name} ${url} ${app_id} ${browser}":
         creates => "/var/lib/puavo-pwa/${pwa_name}",
-        # XXX Trixie before  => Exec['setup guestuser PWAs'],
+        before  => Exec['setup guestuser PWAs'],
         require => File['/usr/local/lib/puavo-setup-pwa'];
     }
   }
@@ -34,6 +34,7 @@ class progressive_web_applications {
     'setup guestuser PWAs':
       command => '/usr/local/lib/puavo-setup-guestuser-pwas',
       require => [ File['/usr/local/lib/puavo-setup-guestuser-pwas']
+                 , File['/usr/local/bin/puavo-pwa']
                  , File['/var/lib/puavo-guestsetup']
                  , Package['chromium']
                  , User['puavo-guestsetup'] ],
