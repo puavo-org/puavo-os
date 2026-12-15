@@ -55,6 +55,10 @@ install() {
     inst "${moddir}/start-boot-trust-manager" \
         "/usr/sbin/start-boot-trust-manager"
 
+    # Turn the SysRq keys off. The file sorts after the distribution
+    # default 50-default.conf, which turns them on.
+    inst "${moddir}/99-puavo-sysrq.conf" "/etc/sysctl.d/99-puavo-sysrq.conf"
+
     # Install persistent configurators
     mkdir -p "${initdir}/etc/puavo"
     "${moddir}/scripts/install-persistent-configurators" "${initdir}/etc/puavo/"

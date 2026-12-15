@@ -4,6 +4,8 @@ Description=Puavo Boot Trust Manager
 DefaultDependencies=no
 Wants=cryptsetup-pre.target
 After=systemd-udev-trigger.service systemd-udevd.service keyboard-setup.service plymouth-start.service
+# The SysRq keys are off only once the sysctl settings are applied
+After=systemd-sysctl.service
 Before=cryptsetup-pre.target initrd-switch-root.target
 IgnoreOnIsolate=yes
 RefuseManualStop=yes
