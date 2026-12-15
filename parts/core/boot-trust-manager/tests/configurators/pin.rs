@@ -6,7 +6,7 @@ use zeroize::Zeroizing;
 
 use crate::common::{display::TestDisplay, efi, luks, tpm};
 use boot_trust_manager::{
-    configurators::{Configurator, pin::PinConfigurator},
+    configurators::{Activation, Configurator, pin::PinConfigurator},
     devices::boot_vault::BootVault,
     display::UserDisplay,
     luks::tokens::LuksTpmTokenManager,
@@ -71,8 +71,9 @@ fn activates_when_unlocked_with_recovery_key() {
         .activate(&mut boot_vault, &mut primary_manager)
         .expect("Activation check failed");
 
-    assert!(
+    assert_eq!(
         activated,
+        Activation::Active,
         "PIN configurator should activate when unlocked with recovery key"
     );
 }
@@ -97,8 +98,9 @@ fn activates_when_pin_change_requested_via_efi() {
         .activate(&mut boot_vault, &mut primary_manager)
         .expect("Activation check failed");
 
-    assert!(
+    assert_eq!(
         activated,
+        Activation::Active,
         "PIN configurator should activate when PIN change requested via EFI"
     );
 }
@@ -122,8 +124,9 @@ fn does_not_activate_when_unlocked_with_tpm() {
         .activate(&mut boot_vault, &mut primary_manager)
         .expect("Activation check failed");
 
-    assert!(
-        !activated,
+    assert_eq!(
+        activated,
+        Activation::Inactive,
         "PIN configurator should not activate when unlocked with TPM"
     );
 }

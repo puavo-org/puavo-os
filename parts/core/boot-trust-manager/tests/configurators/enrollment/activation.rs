@@ -1,5 +1,5 @@
 use boot_trust_manager::configurators::{
-    Configurator, enrollment::EnrollmentConfigurator,
+    Activation, Configurator, enrollment::EnrollmentConfigurator,
 };
 use serial_test::serial;
 
@@ -27,7 +27,11 @@ fn activation_skipped_when_pcr_cache_matches() {
         .activate(&mut boot_vault, &mut primary_manager)
         .expect("Activation check failed");
 
-    assert!(!activated, "Should not activate when PCR cache matches");
+    assert_eq!(
+        activated,
+        Activation::Inactive,
+        "Should not activate when PCR cache matches"
+    );
 }
 
 #[test]
@@ -73,8 +77,9 @@ fn activation_triggered_when_token_invalid_due_to_pcr_change() {
         .expect("Activation check failed");
 
     // Token should be invalid now because PCR 23 changed after unlock
-    assert!(
+    assert_eq!(
         activated,
+        Activation::Active,
         "Should activate when token is invalid due to PCR change after unlock"
     );
 }
@@ -106,8 +111,9 @@ fn activation_triggered_when_configuration_changes() {
         .activate(&mut boot_vault, &mut primary_manager)
         .expect("Activation check failed");
 
-    assert!(
+    assert_eq!(
         activated,
+        Activation::Active,
         "Should activate when enrollment configuration has changed"
     );
 }
@@ -140,8 +146,9 @@ fn activation_validates_tokens_when_pcr_cache_missing() {
 
     // Tokens are still valid, because PCRs did not change.
     // This tests the token validation path since PCR cache is missing.
-    assert!(
-        !activated,
+    assert_eq!(
+        activated,
+        Activation::Inactive,
         "Should not activate when tokens are valid, even without PCR cache"
     );
 }

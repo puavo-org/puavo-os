@@ -4,7 +4,7 @@ use std::process::Command;
 
 use boot_trust_manager::{
     boot_trust_manager::BootTrustManager,
-    configurators::{Configurator, enrollment::EnrollmentConfigurator},
+    configurators::{Activation, Configurator, enrollment::EnrollmentConfigurator},
     devices::boot_vault::BootVault,
     luks::tokens::LuksTpmTokenManager,
 };
@@ -32,8 +32,9 @@ fn enrollment_does_not_activate_when_unlocked_with_recovery_key() {
         .activate(&mut boot_vault, &mut primary_manager)
         .expect("Activation check failed");
 
-    assert!(
-        !activated,
+    assert_eq!(
+        activated,
+        Activation::Inactive,
         "Enrollment should not activate when unlocked with recovery key"
     );
 }
@@ -56,7 +57,11 @@ fn enrollment_activates_when_no_tpm_tokens_exist() {
         .activate(&mut boot_vault, &mut primary_manager)
         .expect("Activation check failed");
 
-    assert!(activated, "Enrollment should activate when explicitly required");
+    assert_eq!(
+        activated,
+        Activation::Active,
+        "Enrollment should activate when explicitly required"
+    );
 }
 
 #[test]
@@ -149,7 +154,7 @@ fn enrollment_with_pin_creates_pin_protected_tokens() {
 fn run_configurators_enrolls_only_boot_vault() {
     let images = setup();
 
-    let configurators: Vec<Box<dyn Configurator>> =
+    let mut configurators: Vec<Box<dyn Configurator>> =
         EnrollmentConfigurator::from_directory(
             fixture_directory("simple-enrollment").as_str(),
         )
@@ -187,7 +192,7 @@ fn run_configurators_enrolls_only_boot_vault() {
         &*display(),
         boot_vault,
         primary_manager,
-        configurators,
+        &mut configurators,
     )
     .expect("Configuration failed");
 
