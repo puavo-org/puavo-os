@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use crate::{
     configurators::{Activation, Configurator},
-    devices::boot_vault::BootVault,
+    devices::boot_vault::{BootVault, BootVaultResources},
     display::UserDisplay,
     error::PuavoError,
     luks::{ciphers, tokens::LuksTpmTokenManager},
@@ -25,10 +25,13 @@ struct DiskEncryptionInfo {
     tpm_pin_required: bool,
     disk_passphrase_set: bool,
     recovery_bundle_exists: bool,
+    secure_boot_db_version: Option<u64>,
+    secure_boot_dbx_version: Option<u64>,
 }
 
 impl DiskEncryptionInfo {
     fn collect(
+        resources: &BootVaultResources,
         vault_device: &mut LuksTpmTokenManager,
         primary_partition: &mut LuksTpmTokenManager,
         recovery_bundle_path: &Path,
@@ -50,11 +53,16 @@ impl DiskEncryptionInfo {
 
         let recovery_bundle_exists = recovery_bundle_path.try_exists()?;
 
+        let secure_boot_db_version = database_version(resources, "db");
+        let secure_boot_dbx_version = database_version(resources, "dbx");
+
         Ok(Self {
             encrypted: true,
             tpm_pin_required,
             disk_passphrase_set,
             recovery_bundle_exists,
+            secure_boot_db_version,
+            secure_boot_dbx_version,
         })
     }
 
@@ -64,6 +72,8 @@ impl DiskEncryptionInfo {
             tpm_pin_required: false,
             disk_passphrase_set: false,
             recovery_bundle_exists: false,
+            secure_boot_db_version: None,
+            secure_boot_dbx_version: None,
         }
     }
 
@@ -86,15 +96,27 @@ impl DiskEncryptionInfo {
     }
 }
 
+fn database_version(resources: &BootVaultResources, name: &str) -> Option<u64> {
+    match resources.enrolled_database(name) {
+        Ok(database) => database.map(|database| database.built()),
+        Err(error) => {
+            log::warn!("Failed to read {name} version: {error}");
+            None
+        }
+    }
+}
+
 /// Collect encryption information and write it to the specified report path.
 /// Both LUKS managers must refer to the current installation.
 pub fn report_to(
+    resources: &BootVaultResources,
     vault_device: &mut LuksTpmTokenManager,
     primary_partition: &mut LuksTpmTokenManager,
     recovery_bundle_path: &Path,
     report_path: &Path,
 ) -> Result<(), PuavoError> {
     DiskEncryptionInfo::collect(
+        resources,
         vault_device,
         primary_partition,
         recovery_bundle_path,
@@ -146,7 +168,10 @@ impl Configurator for DiskEncryptionInfoConfigurator {
         primary_partition: &mut LuksTpmTokenManager,
         _display: &dyn UserDisplay,
     ) -> Result<(), PuavoError> {
+        let resources = boot_vault.resources().clone();
+
         self.collected_info = Some(DiskEncryptionInfo::collect(
+            &resources,
             boot_vault.device_mut(),
             primary_partition,
             &self.recovery_bundle_path,

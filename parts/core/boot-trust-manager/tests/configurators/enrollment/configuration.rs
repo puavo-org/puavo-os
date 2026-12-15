@@ -4,7 +4,9 @@ use std::process::Command;
 
 use boot_trust_manager::{
     boot_trust_manager::BootTrustManager,
-    configurators::{Activation, Configurator, enrollment::EnrollmentConfigurator},
+    configurators::{
+        Activation, Configurator, enrollment::EnrollmentConfigurator,
+    },
     devices::boot_vault::BootVault,
     luks::tokens::LuksTpmTokenManager,
 };

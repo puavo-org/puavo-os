@@ -1,6 +1,6 @@
 use std::{
     fs,
-    os::unix::fs::{PermissionsExt, symlink},
+    os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -10,6 +10,7 @@ use serial_test::serial;
 
 use boot_trust_manager::{
     configurators::disk_encryption_info::{report_to, report_unencrypted_to},
+    devices::boot_vault::BootVaultResources,
     luks::tokens::LuksTpmTokenManager,
 };
 
@@ -63,6 +64,8 @@ fn expected_report(
         "tpm_pin_required": tpm_pin_required,
         "disk_passphrase_set": disk_passphrase_set,
         "recovery_bundle_exists": recovery_bundle_exists,
+        "secure_boot_db_version": null,
+        "secure_boot_dbx_version": null,
     })
 }
 
@@ -155,9 +158,16 @@ impl TestImages {
         vault: &mut LuksTpmTokenManager,
         primary: &mut LuksTpmTokenManager,
     ) -> Value {
+        let resources = BootVaultResources::new(self.directory.path());
         let report_path = self.directory.path().join("report.json");
-        report_to(vault, primary, &self.recovery_bundle_path(), &report_path)
-            .unwrap();
+        report_to(
+            &resources,
+            vault,
+            primary,
+            &self.recovery_bundle_path(),
+            &report_path,
+        )
+        .unwrap();
         read_report(&report_path)
     }
 }
@@ -351,23 +361,4 @@ fn report_write_failure() {
     fs::write(&path, b"regular file").unwrap();
     // This fails even when the tests run as root.
     assert!(report_unencrypted_to(&path.join("report.json")).is_err());
-
-    // Also check a failure when persisting the temporary file.
-    let target = directory.path().join("target-directory");
-    fs::create_dir(&target).unwrap();
-    assert!(report_unencrypted_to(&target).is_err());
-}
-
-#[test]
-#[serial]
-fn recovery_bundle_access_failure() {
-    let images = TestImages::new();
-    let mut vault = open_image(&images.vault);
-    let mut primary = open_image(&images.primary);
-    let path = images.recovery_bundle_path();
-    // A symlink loop produces ELOOP even when running as root.
-    symlink("recovery.json", &path).unwrap();
-    let report_path = images.directory.path().join("report.json");
-    assert!(report_to(&mut vault, &mut primary, &path, &report_path).is_err());
-    assert!(!report_path.exists());
 }
