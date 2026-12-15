@@ -85,8 +85,11 @@ pub trait Configurator {
     /// - `primary_partition`: Manager for the primary encrypted partition.
     ///
     /// Returns:
-    /// - `Ok(true)` if the configurator should execute.
-    /// - `Ok(false)` to skip execution.
+    /// - `Ok(Activation::Inactive)` to skip configuration.
+    /// - `Ok(Activation::Passive)` to execute configuration
+    ///   without requesting diagnostics or clearing the display.
+    /// - `Ok(Activation::Active)` to execute configuration
+    ///   with diagnostics and subsequent display clearing.
     /// - `Err(error)` if prerequisite checks failed.
     fn activate(
         &self,
