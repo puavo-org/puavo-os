@@ -1,0 +1,35 @@
+#!/bin/sh
+
+# Fails when a volume other than root is open through cryptsetup. The Boot
+# Trust Manager opens only root and the boot vault, so any other volume is
+# the vault or a volume the initrd must not open. Verity volumes are
+# allowed, they only verify a read-only image.
+
+set -eu
+
+ROOT_MAPPING_NAME='root'
+CRYPTSETUP_UUID_PREFIX='CRYPT-'
+VERITY_UUID_PREFIX='CRYPT-VERITY-'
+
+for mapping in /sys/block/dm-*/dm; do
+  # Without device mapper devices the pattern stays unexpanded
+  if [ ! -e "$mapping" ]; then
+    continue
+  fi
+
+  read -r name < "${mapping}/name"
+  read -r uuid < "${mapping}/uuid"
+
+  if [ "$name" = "$ROOT_MAPPING_NAME" ]; then
+    continue
+  fi
+
+  case "$uuid" in
+    "${VERITY_UUID_PREFIX}"*) continue ;;
+    "${CRYPTSETUP_UUID_PREFIX}"*) ;;
+    *) continue ;;
+  esac
+
+  echo "The volume ${name} is open, the boot stops"
+  exit 1
+done

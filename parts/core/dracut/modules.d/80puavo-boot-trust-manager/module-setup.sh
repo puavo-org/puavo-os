@@ -55,6 +55,12 @@ install() {
     inst "${moddir}/start-boot-trust-manager" \
         "/usr/sbin/start-boot-trust-manager"
 
+    # Install the boot vault check and its script
+    inst "${moddir}/puavo-ensure-boot-vault-closed.service" \
+         "/usr/lib/systemd/system/puavo-ensure-boot-vault-closed.service"
+    inst "${moddir}/ensure-boot-vault-closed" \
+        "/usr/sbin/ensure-boot-vault-closed"
+
     # Turn the SysRq keys off. The file sorts after the distribution
     # default 50-default.conf, which turns them on.
     inst "${moddir}/99-puavo-sysrq.conf" "/etc/sysctl.d/99-puavo-sysrq.conf"
@@ -100,4 +106,10 @@ install() {
          "/etc/systemd/system/initrd.target.wants/puavo-boot-trust-manager.service"
     ln_r "/usr/lib/systemd/system/puavo-command-line-manager-placeholder-keys.service" \
          "/etc/systemd/system/initrd.target.wants/puavo-command-line-manager-placeholder-keys.service"
+
+    # The switch to the real root requires the boot vault check, so a
+    # failed check stops the boot
+    mkdir -p "${initdir}/etc/systemd/system/initrd-switch-root.service.requires"
+    ln_r "/usr/lib/systemd/system/puavo-ensure-boot-vault-closed.service" \
+         "/etc/systemd/system/initrd-switch-root.service.requires/puavo-ensure-boot-vault-closed.service"
 }

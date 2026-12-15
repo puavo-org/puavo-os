@@ -1,0 +1,13 @@
+[Unit]
+Description=Ensure boot vault is closed
+DefaultDependencies=no
+# The switch to the real root requires this check and waits for it
+After=puavo-boot-trust-manager.service
+Before=initrd-switch-root.service
+OnFailure=emergency.target
+OnFailureJobMode=replace-irreversibly
+
+[Service]
+Type=oneshot
+StandardOutput=journal+console
+ExecStart=/usr/sbin/ensure-boot-vault-closed
