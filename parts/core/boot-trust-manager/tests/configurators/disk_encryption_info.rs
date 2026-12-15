@@ -252,15 +252,13 @@ fn secure_boot_database_version_update() {
     let mut primary = open_image(&images.primary);
     let path = images.directory.path().join("db.enrolled.json");
 
-    fs::write(&path, r#"{"digest":"old-db","built":20261214093000}"#)
-        .unwrap();
+    fs::write(&path, r#"{"digest":"old-db","built":20261214093000}"#).unwrap();
     assert_eq!(
         images.report(&mut vault, &mut primary),
         expected_report(true, false, false, false, Some(20261214093000), None),
     );
 
-    fs::write(&path, r#"{"digest":"new-db","built":20261215093000}"#)
-        .unwrap();
+    fs::write(&path, r#"{"digest":"new-db","built":20261215093000}"#).unwrap();
     assert_eq!(
         images.report(&mut vault, &mut primary),
         expected_report(true, false, false, false, Some(20261215093000), None),

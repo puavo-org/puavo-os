@@ -116,4 +116,14 @@ pub enum PuavoError {
 
     #[error("Failed to install device-specific Secure Boot keys: {0}")]
     DeviceSecureBootKeyInstallation(io::Error),
+
+    #[error(
+        "Failed to {operation} for disk encryption report {path:?}: {source}"
+    )]
+    DiskEncryptionReportError {
+        operation: &'static str,
+        path: std::path::PathBuf,
+        #[source]
+        source: io::Error,
+    },
 }
