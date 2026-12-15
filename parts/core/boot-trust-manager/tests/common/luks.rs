@@ -1,7 +1,11 @@
 use std::fs;
+use std::path::Path;
 use std::process::{Command, Stdio};
 
+use serde_json::{Value, json};
+
 use crate::common::{TEST_ROOT, script};
+use boot_trust_manager::luks::tokens::LuksTpmTokenManager;
 
 pub const RECOVERY_KEY: &str = "test-key-12345";
 
@@ -20,6 +24,88 @@ impl TestImages {
             primary: format!("{}/primary.img", directory),
         }
     }
+
+    pub fn add_passphrase(&self, image: &str) {
+        let directory = Path::new(&self.directory);
+        let key = directory.join("recovery.key");
+        let additional_key = directory.join("additional.key");
+        fs::write(&key, RECOVERY_KEY).unwrap();
+        fs::write(&additional_key, b"test-separate-passphrase").unwrap();
+
+        run(Command::new("cryptsetup")
+            .args([
+                "luksAddKey",
+                "--batch-mode",
+                "--pbkdf",
+                "pbkdf2",
+                "--pbkdf-force-iterations",
+                "1000",
+                "--key-file",
+            ])
+            .arg(key)
+            .arg(image)
+            .arg(additional_key));
+    }
+
+    pub fn remove_passphrase(&self, image: &str) {
+        run(Command::new("cryptsetup")
+            .args(["luksRemoveKey", "--batch-mode"])
+            .arg(image)
+            .arg(Path::new(&self.directory).join("additional.key")));
+    }
+
+    pub fn import_token(&self, id: u32, token: Value, replace: bool) {
+        let path = Path::new(&self.directory).join("token.json");
+        fs::write(&path, serde_json::to_vec(&token).unwrap()).unwrap();
+
+        // These are synthetic token records, not usable TPM enrollments.
+        // Disable the external plugin when importing the fixture metadata.
+        let mut command = Command::new("cryptsetup");
+        command.args([
+            "token",
+            "import",
+            "--disable-external-tokens",
+            "--token-id",
+        ]);
+        command.arg(id.to_string()).arg("--json-file").arg(path);
+        if replace {
+            command.arg("--token-replace");
+        }
+        run(command.arg(&self.vault));
+    }
+
+    pub fn remove_token(&self, id: u32) {
+        run(Command::new("cryptsetup")
+            .args(["token", "remove", "--token-id"])
+            .arg(id.to_string())
+            .arg(&self.vault));
+    }
+}
+
+fn run(command: &mut Command) {
+    let output = command.stdin(Stdio::null()).output().unwrap();
+    assert!(
+        output.status.success(),
+        "{command:?} failed: {}",
+        String::from_utf8_lossy(&output.stderr),
+    );
+}
+
+/// Open LUKS metadata directly from an image, without a loop mapping.
+pub fn open_image(path: &str) -> LuksTpmTokenManager {
+    LuksTpmTokenManager::from_device_path(path.to_string())
+        .expect("Failed to open LUKS image")
+}
+
+pub fn tpm_token(pin: Option<bool>) -> Value {
+    let mut token = json!({
+        "type": "systemd-tpm2",
+        "keyslots": ["0"],
+    });
+    if let Some(pin) = pin {
+        token["tpm2-pin"] = json!(pin);
+    }
+    token
 }
 
 fn base_directory() -> String {
