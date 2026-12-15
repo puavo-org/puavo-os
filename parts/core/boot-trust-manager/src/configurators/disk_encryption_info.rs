@@ -78,7 +78,12 @@ impl DiskEncryptionInfo {
     }
 
     fn write(&self, path: &Path) -> Result<(), PuavoError> {
-        let directory = path.parent().unwrap();
+        let directory = path.parent().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Report path has no parent directory",
+            )
+        })?;
 
         fs::create_dir_all(directory)?;
         let mut file = tempfile::NamedTempFile::new_in(directory)?;
