@@ -1,41 +1,34 @@
 #!/bin/bash
 
-check() {
-    return 0
-}
-
 depends() {
-    echo "base crypt dm systemd systemd-cryptsetup tpm2-tss puavo-boot-diagnostics"
-    return 0
+    echo "base systemd systemd-cryptsetup tpm2-tss puavo-boot-diagnostics"
 }
 
 install() {
-    inst_multiple /usr/bin/systemd-cryptenroll \
+    # The Boot Trust Manager and the programs it runs
+    inst_multiple /usr/bin/loadkeys \
+                  /usr/bin/systemd-cryptenroll \
                   /usr/bin/tpm2 \
-                  /usr/sbin/cryptsetup         \
-                  /usr/sbin/puavo-boot-trust-manager \
-                  /usr/bin/efi-updatevar \
-                  /usr/bin/efi-readvar \
-                  /usr/bin/sign-efi-sig-list \
-                  /usr/bin/cert-to-efi-sig-list \
-                  /usr/bin/sha256sum \
-                  /usr/bin/chattr \
-                  /usr/bin/loadkeys \
-                  /usr/bin/openssl \
-                  /usr/bin/grep
+                  /usr/sbin/puavo-boot-trust-manager
 
     # A full reconfiguration sets the TPM lockout auth and writes the Secure
     # Boot keys of the device with the same scripts as the installer.
-    inst_multiple /usr/lib/puavo-ltsp-install/puavo-create-device-tpm-keys \
+    inst_multiple /usr/bin/cert-to-efi-sig-list \
+                  /usr/bin/chattr \
+                  /usr/bin/efi-readvar \
+                  /usr/bin/efi-updatevar \
+                  /usr/bin/grep \
+                  /usr/bin/sha256sum \
+                  /usr/bin/sign-efi-sig-list \
                   /usr/lib/puavo-core/update-secure-boot-db \
                   /usr/lib/puavo-core/update-secure-boot-dbx \
-                  /usr/lib/puavo-ltsp-install/puavo-setup-secure-boot \
+                  /usr/lib/puavo-ltsp-install/puavo-create-device-tpm-keys \
                   /usr/lib/puavo-ltsp-install/puavo-prepare-secure-boot \
+                  /usr/lib/puavo-ltsp-install/puavo-setup-secure-boot \
                   /usr/lib/puavo-ltsp-install/puavo-update-device-db
 
     # Install the command-line manager's key load and what it runs
     inst_multiple /usr/lib/puavo-core/puavo-command-line-manager-load \
-                  /usr/bin/tpm2 \
                   awk \
                   install \
                   mktemp
@@ -43,23 +36,22 @@ install() {
     # TODO(command-line-server-key): Once Puppet configures the server
     # key, remove these lines, the wants link below, the placeholder keys
     # unit and its script.
-    inst /usr/lib/puavo-core/puavo-command-line-manager-placeholder-keys
+    inst_multiple /usr/bin/openssl \
+                  /usr/lib/puavo-core/puavo-command-line-manager-placeholder-keys
     inst "${moddir}/puavo-command-line-manager-placeholder-keys.service" \
          "/usr/lib/systemd/system/puavo-command-line-manager-placeholder-keys.service"
 
-    # Install the service file
+    # Install the Boot Trust Manager unit and its start script
     inst "${moddir}/puavo-boot-trust-manager.service" \
          "/usr/lib/systemd/system/puavo-boot-trust-manager.service"
-
-    # Install the service start script
     inst "${moddir}/start-boot-trust-manager" \
-        "/usr/sbin/start-boot-trust-manager"
+         "/usr/sbin/start-boot-trust-manager"
 
     # Install the boot vault check and its script
     inst "${moddir}/puavo-ensure-boot-vault-closed.service" \
          "/usr/lib/systemd/system/puavo-ensure-boot-vault-closed.service"
     inst "${moddir}/ensure-boot-vault-closed" \
-        "/usr/sbin/ensure-boot-vault-closed"
+         "/usr/sbin/ensure-boot-vault-closed"
 
     # Turn the SysRq keys off. The file sorts after the distribution
     # default 50-default.conf, which turns them on.
@@ -100,7 +92,7 @@ install() {
     cp /etc/puavo-secure-boot/dbx.bin \
        "${initdir}/etc/puavo-secure-boot" 2>/dev/null || true
 
-    # Enable the service in initrd
+    # Start the Boot Trust Manager and the placeholder keys with the initrd
     mkdir -p "${initdir}/etc/systemd/system/initrd.target.wants"
     ln_r "/usr/lib/systemd/system/puavo-boot-trust-manager.service" \
          "/etc/systemd/system/initrd.target.wants/puavo-boot-trust-manager.service"
