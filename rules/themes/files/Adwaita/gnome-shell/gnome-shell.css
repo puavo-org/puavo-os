@@ -14,6 +14,14 @@
   background-color: rgba(6, 28, 40, 0.80);
 }
 
+/* a bigger bottom panel on the login screen in the same font as the
+   dialog; the panel height and the system status icons follow the font
+   size */
+#panel.login-screen {
+  font-family: Poppins, Cantarell, sans-serif;
+  font-size: 1.2em;
+}
+
 /* drop shaped card: top left corner sharp, others rounded */
 .login-dialog-prompt-layout,
 .login-dialog-user-selection-box {
