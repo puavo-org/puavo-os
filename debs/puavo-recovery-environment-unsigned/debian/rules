@@ -1,0 +1,19 @@
+#!/usr/bin/make -f
+
+# The package builds in the rootfs of an image build, whose kernel and
+# programs make the environment. It signs nothing, the host signs the UKI
+# into the signed package.
+ENVIRONMENT = recovery/environment
+
+%:
+	dh $@
+
+override_dh_auto_clean:
+	$(MAKE) -C $(ENVIRONMENT) clean
+
+override_dh_auto_build:
+	$(MAKE) -C $(ENVIRONMENT)
+
+override_dh_auto_install:
+	$(MAKE) -C $(ENVIRONMENT) install \
+	    DESTDIR=$(CURDIR)/debian/puavo-recovery-environment-unsigned

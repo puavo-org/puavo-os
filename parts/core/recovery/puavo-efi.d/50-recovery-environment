@@ -1,0 +1,82 @@
+#!/bin/sh
+# Places the recovery environment of an image on the mounted EFI partition
+# of a laptop or a boot server, with the address of the recovery service of
+# the organisation beside it. With several images installed, the newest
+# recovery environment stays.
+
+set -eu
+
+EFI_PARTITION='/boot/efi'
+RECOVERY_DIRECTORY="${EFI_PARTITION}/EFI/puavo/recovery"
+RECOVERY_PACKAGE='puavo-recovery-environment-signed'
+IMAGE_UKI='/usr/lib/puavo-recovery-environment/recovery.efi.signed'
+# What stays free for the files written to the partition later.
+FREE_SPACE_MARGIN=$((32 * 1024 * 1024))
+
+logmsg() {
+  logger -s -t puavo-recovery-environment "$@"
+}
+
+usage() {
+  echo "Usage: $0 <image-mountpoint> <host-type>" >&2
+  exit 1
+}
+
+[ $# -eq 2 ] || usage
+
+image_mountpoint="$1"
+hosttype="$2"
+
+# The old copy stays until the new one is in place, so a failed copy leaves
+# it working.
+install_recovery_environment() {
+  local image_uki="${image_mountpoint}${IMAGE_UKI}"
+  local partition_uki="${RECOVERY_DIRECTORY}/recovery.efi"
+  local version_file="${RECOVERY_DIRECTORY}/version"
+  local available_space image_version partition_version uki_size
+
+  image_version=$(dpkg-query --admindir="${image_mountpoint}/var/lib/dpkg" \
+                    --showformat='${Version}' --show "$RECOVERY_PACKAGE")
+  partition_version=$(cat "$version_file" 2>/dev/null) || true
+  if [ -n "$partition_version" ] \
+     && dpkg --compare-versions "$image_version" lt "$partition_version"; then
+    return 0
+  fi
+
+  if ! cmp --silent "$image_uki" "$partition_uki"; then
+    uki_size=$(stat --format=%s "$image_uki")
+    available_space=$(df --output=avail --block-size=1 "$EFI_PARTITION" \
+                        | tail --lines=1)
+    if [ "$available_space" -lt $((uki_size + FREE_SPACE_MARGIN)) ]; then
+      logmsg -p user.warning 'the EFI partition has no room for the recovery environment'
+      return 1
+    fi
+
+    mkdir --parents "$RECOVERY_DIRECTORY"
+    cp "$image_uki" "${partition_uki}.tmp"
+    sync || true # Ensure the data is fully transferred before the rename.
+    mv "${partition_uki}.tmp" "$partition_uki"
+  fi
+
+  printf '%s\n' "$image_version" > "${version_file}.tmp"
+  mv "${version_file}.tmp" "$version_file"
+}
+
+# The person may type another address in the recovery environment, which
+# does not change the file.
+write_recovery_address() {
+  local address_file="${RECOVERY_DIRECTORY}/address"
+  local domain
+
+  domain=$(cat /etc/puavo/domain)
+  # Such as https://example.puavo.net.
+  printf 'https://%s\n' "$domain" > "${address_file}.tmp"
+  mv "${address_file}.tmp" "$address_file"
+}
+
+case "$hosttype" in
+  bootserver|laptop)
+    install_recovery_environment
+    write_recovery_address
+    ;;
+esac

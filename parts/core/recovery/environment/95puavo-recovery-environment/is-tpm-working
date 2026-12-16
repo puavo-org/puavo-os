@@ -1,0 +1,9 @@
+#!/bin/sh
+# Succeeds when the TPM answers a read of its SHA-256 PCRs, which every
+# enrollment of a repair needs.
+
+set -eu
+
+export TPM2TOOLS_TCTI=device:/dev/tpmrm0
+
+tpm2_pcrread sha256 > /dev/null

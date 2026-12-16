@@ -1,0 +1,21 @@
+#!/usr/bin/make -f
+
+# The host signs the UKI of the unsigned package and writes it here with
+# the version of that package. The installer runs the hook, which places
+# the UKI on the EFI partition.
+UKI = recovery.efi.signed
+UNSIGNED_VERSION = $(shell cat unsigned-version)
+PACKAGE_DIRECTORY = debian/puavo-recovery-environment-signed
+UKI_DIRECTORY = $(PACKAGE_DIRECTORY)/usr/lib/puavo-recovery-environment
+HOOK = puavo-efi.d/50-recovery-environment
+HOOK_DIRECTORY = $(PACKAGE_DIRECTORY)/etc/puavo-efi.d
+
+%:
+	dh $@
+
+override_dh_auto_install:
+	install -D --mode=0644 $(UKI) $(UKI_DIRECTORY)/$(UKI)
+	install -D --mode=0755 $(HOOK) $(HOOK_DIRECTORY)/$(notdir $(HOOK))
+
+override_dh_gencontrol:
+	dh_gencontrol -- -Vunsigned:Version=$(UNSIGNED_VERSION)

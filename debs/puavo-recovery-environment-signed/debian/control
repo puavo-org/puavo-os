@@ -1,0 +1,20 @@
+Source: puavo-recovery-environment-signed
+Section: admin
+Priority: optional
+Maintainer: Puavo Org <dev@opinsys.fi>
+Build-Depends:
+ debhelper-compat (= 13),
+Standards-Version: 4.7.0
+
+Package: puavo-recovery-environment-signed
+Architecture: amd64
+Depends:
+ ${misc:Depends},
+Built-Using: puavo-recovery-environment-unsigned (= ${unsigned:Version})
+Description: Recovery environment of Puavo OS devices
+ A small system that starts from the boot menu of a device when its own
+ system no longer starts or its disk no longer opens. It guides a person
+ step by step through the recovery of the device.
+ .
+ This package contains the recovery environment signed for Secure Boot,
+ which the installation of a device places beside the system.

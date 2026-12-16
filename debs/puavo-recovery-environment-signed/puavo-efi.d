@@ -1,0 +1,1 @@
+../../parts/core/recovery/puavo-efi.d

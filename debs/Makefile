@@ -8,6 +8,7 @@ _pkgs_parts_builddeps      :=
 ifeq "$(image_class)" "exam"
   _pkgs_cloud           :=
   _pkgs_extraports      :=
+  _pkgs_signed          :=
   _pkgs_parts           := puavo-os
   _pkgs_ports           := gnome-shell
   _pkgs_ports_builddeps :=
@@ -17,7 +18,10 @@ else
   # _pkgs_ports := anki
   # XXX Trixie
   _pkgs_cloud      := puavo-ds puavo-os krb5 openldap ruby-ldap
-  _pkgs_extraports := collabora
+  _pkgs_extraports := collabora puavo-recovery-environment-unsigned
+  # Built by the target signed-package-<name> of the tree, after the host
+  # signed what the unsigned package contains.
+  _pkgs_signed     := puavo-recovery-environment-signed
   _pkgs_parts      := puavo-ds puavo-os
   _pkgs_ports      := cups cups-filters facter fwupd gnome-control-center \
                       gnome-shell gnome-shell-extension-gsconnect gtk+3.0 \
@@ -29,7 +33,8 @@ else
   _pkgs_ports_builddeps := sblim-sfcc openwsman
 endif
 
-_pkgs_extra := $(_pkgs_extraports_builddeps) $(_pkgs_extraports)
+_pkgs_extra := $(_pkgs_extraports_builddeps) $(_pkgs_extraports) \
+               $(_pkgs_signed)
 _pkgs_image := $(_pkgs_parts_builddeps) $(_pkgs_ports_builddeps) \
                $(_pkgs_parts) $(_pkgs_ports)
 _pkgs_web   := $(_pkgs_cloud_builddeps) $(_pkgs_cloud)
@@ -108,6 +113,7 @@ update-repo:
 remove-build-deps:
 	$(_sudo) apt-get -y purge \
 	    $$(echo $(patsubst %,%-build-deps,$(_pkgs_image)) linux-build-deps \
+		 puavo-recovery-environment-unsigned-build-deps \
 		 | xargs -n 1 dpkg --status 2>/dev/null \
 		 | awk '$$1 == "Package:" { print $$2 }')
 

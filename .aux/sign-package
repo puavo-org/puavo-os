@@ -1,0 +1,49 @@
+#!/bin/sh
+set -eu
+
+panic() {
+  echo "error: $1" >&2
+  exit 1
+}
+
+usage() {
+  echo "Usage: $0 <name> <debs-directory> <key-root>"
+  echo ""
+  echo "Signs the EFI files of the newest build of the package <name>-unsigned"
+  echo "into the directory of the package <name>-signed. Its file"
+  echo ".puavo_signing.json gives the directory of the EFI files in the"
+  echo "unsigned package and the directory of the signing key under <key-root>."
+  exit 1
+}
+
+if [ "$#" -ne 3 ]; then
+  usage
+fi
+
+name=$1
+debs_directory=$2
+key_root=$3
+
+signed_directory="${debs_directory}/${name}-signed"
+signing_configuration="${signed_directory}/.puavo_signing.json"
+
+efi_directory=$(jq --raw-output --exit-status .efi_directory \
+                  "$signing_configuration")
+key_directory=$(jq --raw-output --exit-status .key_directory \
+                  "$signing_configuration")
+
+# The newest build of the unsigned package, whether built now or before.
+deb=$(ls "${debs_directory}/.archive/pool/${name}-unsigned"_*_amd64.deb \
+        | sort --version-sort | tail --lines=1)
+[ -n "$deb" ] || panic "no build of the package ${name}-unsigned"
+
+contents_directory=$(mktemp -d) || panic 'failed to create a directory'
+cleanup() {
+  rm -rf -- "$contents_directory"
+}
+trap cleanup EXIT INT TERM
+
+dpkg-deb --extract "$deb" "$contents_directory"
+"$(dirname "$0")/sign-efi-directory" "${contents_directory}/${efi_directory}" \
+  "${key_root}/${key_directory}" "$signed_directory"
+dpkg-deb --field "$deb" Version > "${signed_directory}/unsigned-version"

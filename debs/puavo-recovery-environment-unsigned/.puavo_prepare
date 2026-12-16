@@ -1,0 +1,19 @@
+#!/bin/sh
+# Prepares the copy of the package that debs-build makes, before its
+# checksum: adds what the environment takes from the system, and removes
+# build output of the tree that the link brought along.
+set -eu
+
+copy=$1
+
+# The boot trust manager, its dracut module and the reset scripts come
+# from these packages, and the PCR public keys and the Secure Boot files
+# from the configuration of the system, so a change of them builds the
+# environment again.
+dpkg-query --show puavo-core puavo-ltsp-install > "${copy}/system-packages"
+mkdir "${copy}/system-files"
+cp --recursive /etc/puavo-conf/tpm2-pcr-public-key*.pem /etc/puavo-secure-boot \
+  "${copy}/system-files/"
+
+cd "$copy"
+rm --recursive --force recovery/environment/build recovery/interface/target

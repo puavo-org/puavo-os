@@ -165,6 +165,7 @@ help:
 	@echo '    install              install all'
 	@echo '    install-parts        install all parts'
 	@echo '    rdiffs               make rdiffs for images (uses "rdiff_targets"-variable)'
+	@echo '    signed-package-<name> build the package <name>-signed from <name>-unsigned'
 	@echo '    rootfs-debootstrap   build Puavo OS rootfs from scratch'
 	@echo '    rootfs-image         pack rootfs to a squashfs image'
 	@echo '    rootfs-install-image make rootfs-image with installation images'
@@ -232,6 +233,19 @@ update-mime-database:
 .PHONY: rootfs-image
 rootfs-image:
 	./.aux/run-with-signing-pin $(MAKE) rootfs-image-locked
+
+# Builds the package <name>-unsigned in the rootfs, and makes the package
+# <name>-signed from it on the host, where the signing keys are. An image
+# build installs the signed package and signs nothing.
+signed-package-%: rootfs-sync-repo
+	$(_builder) $(MAKE) -C /puavo-os/debs .dpkg-buildpackage-$*-unsigned
+	./.aux/run-with-signing-pin $(MAKE) sign-package-$*
+
+# Signs the EFI files of the package <name>-unsigned into the package
+# <name>-signed, as debs/<name>-signed/.puavo_signing.json declares.
+sign-package-%: check-buildhost $(rootfs_dir)
+	$(_sudo) .aux/sign-package '$*' '$(rootfs_dir)/puavo-os/debs' config/boot
+	$(_builder) $(MAKE) -C /puavo-os/debs .dpkg-buildpackage-$*-signed
 
 # Using -comp lzo instead of gzip, because we prefer to optimize decompression
 # speed for faster boots, even though image sizes are slightly bigger than with

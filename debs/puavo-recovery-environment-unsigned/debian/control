@@ -1,0 +1,44 @@
+Source: puavo-recovery-environment-unsigned
+Section: admin
+Priority: optional
+Maintainer: Puavo Org <dev@opinsys.fi>
+Build-Depends:
+ ca-certificates,
+ cargo,
+ console-setup,
+ cryptsetup-bin,
+ dbus,
+ debhelper-compat (= 13),
+ dracut-core,
+ efitools,
+ firmware-atheros,
+ firmware-iwlwifi,
+ firmware-mediatek,
+ firmware-realtek,
+ fonts-lato,
+ kbd,
+ mdadm,
+ network-manager,
+ openssl,
+ pkgconf,
+ puavo-core,
+ puavo-ltsp-install,
+ systemd-boot-efi,
+ systemd-cryptsetup,
+ systemd-timesyncd,
+ systemd-ukify,
+ tpm2-tools,
+ wpasupplicant,
+Standards-Version: 4.7.0
+
+Package: puavo-recovery-environment-unsigned
+Architecture: amd64
+Depends:
+ ${misc:Depends},
+Description: Recovery environment of Puavo OS devices, without signature
+ A small system that starts from the boot menu of a device when its own
+ system no longer starts or its disk no longer opens. It guides a person
+ step by step through the recovery of the device.
+ .
+ This package contains the recovery environment before it is signed for
+ Secure Boot. Devices use the signed package.
