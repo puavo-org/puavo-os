@@ -1,14 +1,14 @@
 {
   "name": "linux",
-  "version": "6.12.118-1+puavo1+buildonce",
+  "version": "6.12.121-1+puavo1+buildonce",
   "tarballs": {
     "debian": {
-      "sha256sum": "b7d97f5313ee73c35f6c64f18c4810a2872e329f63de143d3043ef29330984f5",
-      "url": "http://security.debian.org/debian-security/pool/updates/main/l/linux/linux_6.12.118-1.debian.tar.xz"
+      "sha256sum": "4b4d643a56b6e2600f69920e0ae9d35f687eb2736f77497280b4cd2e8ab26b81",
+      "url": "http://security.debian.org/debian-security/pool/updates/main/l/linux/linux_6.12.121-1.debian.tar.xz"
     },
     "orig": {
-      "sha256sum": "f2ea408932fc885642003e5e38c0907e9f76947f1cd62674655d9a0d54c0c992",
-      "url": "http://security.debian.org/debian-security/pool/updates/main/l/linux/linux_6.12.118.orig.tar.xz"
+      "sha256sum": "62da24bb5ea2645455afe626a41c9ad939ef615814d2a619a626d980f55424dd",
+      "url": "http://security.debian.org/debian-security/pool/updates/main/l/linux/linux_6.12.121.orig.tar.xz"
     }
   }
 }
