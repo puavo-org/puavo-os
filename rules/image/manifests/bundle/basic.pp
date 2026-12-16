@@ -17,6 +17,7 @@ class image::bundle::basic {
   include ::nginx
   include ::nightly_updates
   include ::nss
+  include ::openntpd
   include ::pam
   include ::plymouth
   include ::puavo_bash_completions

@@ -1,0 +1,32 @@
+#!/bin/sh
+
+set -eu
+
+capture_access=$(puavo-conf puavo.desktop.wireshark.capture_access)
+
+case "$capture_access" in
+  root)
+    exit 0
+    ;;
+  group:*)
+    group="${capture_access#group:}"
+    if ! chown "root:${group}" /usr/bin/dumpcap; then
+      echo "unknown group '${group}'" >&2
+      exit 1
+    fi
+    if ! chmod 750 /usr/bin/dumpcap; then
+      echo 'chmod /usr/bin/dumpcap failed' >&2
+      exit 1
+    fi
+    if ! setcap cap_net_raw,cap_net_admin=eip /usr/bin/dumpcap; then
+      echo 'setcap /usr/bin/dumpcap failed' >&2
+      exit 1
+    fi
+    ;;
+  *)
+    echo "wireshark access policy '${capture_access}' not understood" >&2
+    exit 1
+    ;;
+esac
+
+exit 0

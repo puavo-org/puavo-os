@@ -43,6 +43,7 @@ class image::bundle::desktop {
   include ::veyon
   include ::vym
   include ::wine
+  include ::wireshark
   include ::xorg
 
   Package <| tag == 'tag_debian_desktop'
