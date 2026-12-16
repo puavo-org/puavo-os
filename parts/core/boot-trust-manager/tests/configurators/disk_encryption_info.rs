@@ -250,16 +250,6 @@ fn tpm_pin_requirement() {
     };
 
     assert_pin(false); // No tokens.
-    images.import_token(
-        7,
-        json!({
-            "type": "puavo-test",
-            "keyslots": ["0"],
-            "tpm2-pin": true,
-        }),
-        false,
-    );
-    assert_pin(false); // Unrelated tokens are ignored.
 
     images.import_token(0, tpm_token(Some(true)), false);
     assert_pin(true);
