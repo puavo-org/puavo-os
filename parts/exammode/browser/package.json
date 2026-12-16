@@ -2,6 +2,7 @@
   "name": "puavo-exam-browser",
   "version": "1.0.0",
   "description": "Puavo Exam Browser",
+  "author": "Opinsys Developers <dev@opinsys.fi>",
   "main": "dist/main.js",
   "scripts": {
     "build": "webpack",
@@ -46,9 +47,8 @@
     "@types/node": "^25.0.0",
     "@typescript-eslint/eslint-plugin": "^8.35.0",
     "@typescript-eslint/parser": "^8.35.0",
-    "ajv": "^8.17.1",
     "css-loader": "^7.1.2",
-    "electron": "^39.0.0",
+    "electron": "^45.7.0",
     "electron-builder": "^26.0.0",
     "eslint": "^9.29.0",
     "eslint-config-prettier": "^10.1.5",
@@ -57,9 +57,7 @@
     "html-webpack-plugin": "^5.6.3",
     "jest": "^30.0.4",
     "mini-css-extract-plugin": "^2.9.2",
-    "minimatch": "^10.0.3",
     "prettier": "^3.6.2",
-    "style-loader": "^4.0.0",
     "ts-jest": "^29.4.0",
     "ts-loader": "^9.5.2",
     "typescript": "^5.8.3",
@@ -69,5 +67,45 @@
   "dependencies": {
     "concatjson": "^2.0.1",
     "dbus-next": "^0.10.2"
+  },
+  "overrides": {
+    "dbus-next": {
+      "xml2js": "0.6.0",
+      "usocket": "^1.1.0"
+    },
+    "renderkid": {
+      "css-select": "^7.0.0"
+    },
+    "@jest/reporters": {
+      "glob": "^15.0.5"
+    },
+    "jest-config": {
+      "glob": "^15.0.5"
+    },
+    "jest-runtime": {
+      "glob": "^15.0.5"
+    },
+    "babel-plugin-istanbul": {
+      "test-exclude": {
+        ".": "^8.0.0",
+        "glob": "^15.0.5",
+        "minimatch": "^11.0.13"
+      }
+    },
+    "@electron/asar": "^4.3.4",
+    "app-builder-lib": {
+      "@electron/universal": "^3.0.6",
+      "minimatch": "^11.0.13",
+      "tar": "^8.1.8",
+      "semver@~7.7.3": "^7.8.6"
+    },
+    "temp": {
+      "rimraf": {
+        "glob": "^15.0.5"
+      }
+    },
+    "node-gyp": {
+      "tar": "^8.1.8"
+    }
   }
 }

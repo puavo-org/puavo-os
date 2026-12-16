@@ -128,8 +128,12 @@ export const shell = {
 };
 
 export const clipboard = {
-  writeImage: jest.fn(),
+  write: jest.fn(),
 };
+
+export class ClipboardItem {
+  constructor(public readonly items: Record<string, unknown>) {}
+}
 
 // Create instances for testing
 export const createMockBrowserWindow = (): MockBrowserWindow =>

@@ -1,7 +1,7 @@
 import { ScreenshotModule } from '../../src/modules/screenshot/screenshot-module';
 import { createMockWebContents } from '../__mocks__/electron';
 import { logger } from '../../src/utils/logger';
-import { clipboard } from 'electron';
+import { clipboard, ClipboardItem } from 'electron';
 
 jest.mock('../../src/utils/logger');
 
@@ -12,13 +12,16 @@ describe('ScreenshotModule', () => {
   beforeEach(() => {
     webContents = createMockWebContents();
     screenshotModule = new ScreenshotModule(webContents);
-    (clipboard.writeImage as jest.Mock).mockClear();
+    (clipboard.write as jest.Mock).mockClear();
     (logger.error as jest.Mock).mockClear();
     (webContents.capturePage as jest.Mock).mockReset();
   });
 
   it('captures a rect and writes to clipboard', async () => {
-    const fakeImage = { isEmpty: () => false } as any;
+    const fakeImage = {
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    } as any;
     (webContents.capturePage as jest.Mock).mockResolvedValue(fakeImage);
     const dispatch = jest.fn();
     screenshotModule.dispatchClientNotification = dispatch;
@@ -31,7 +34,7 @@ describe('ScreenshotModule', () => {
       width: 100,
       height: 50,
     });
-    expect(clipboard.writeImage).toHaveBeenCalledWith(fakeImage);
+    expect(clipboard.write).toHaveBeenCalledWith([expect.any(ClipboardItem)]);
     expect(dispatch).toHaveBeenCalledWith('ScreenshotTaken', true);
   });
 
@@ -58,7 +61,7 @@ describe('ScreenshotModule', () => {
     await screenshotModule.takeScreenshot(5, 5, 25, 25);
 
     expect(logger.error).toHaveBeenCalled();
-    expect(clipboard.writeImage).not.toHaveBeenCalled();
+    expect(clipboard.write).not.toHaveBeenCalled();
     expect(dispatch).toHaveBeenCalledWith('ScreenshotTaken', false);
   });
 

@@ -1,4 +1,4 @@
-import { clipboard, type WebContents } from 'electron';
+import { clipboard, ClipboardItem, type WebContents } from 'electron';
 import { logger } from '../../utils/logger';
 import type {
   ClientNotificationHandler,
@@ -6,6 +6,8 @@ import type {
   NotifyHandler,
   QueryHandler,
 } from '../module';
+
+const PNG_MIME_TYPE = 'image/png';
 
 export class ScreenshotModule implements Module {
   dispatchClientNotification: ClientNotificationHandler = () => {};
@@ -43,7 +45,13 @@ export class ScreenshotModule implements Module {
       throw new Error('Captured image was empty');
     }
 
-    clipboard.writeImage(image);
+    await clipboard.write([
+      new ClipboardItem({
+        [PNG_MIME_TYPE]: new Blob([new Uint8Array(image.toPNG())], {
+          type: PNG_MIME_TYPE,
+        }),
+      }),
+    ]);
   }
 
   async takeScreenshot(

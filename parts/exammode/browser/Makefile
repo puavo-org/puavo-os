@@ -20,7 +20,7 @@ installdirs:
 build: $(BIN)
 
 $(BIN): package.json package-lock.json $(SOURCE_FILES)
-	npm ci
+	npm ci --omit=optional
 	npm run pack
 
 .PHONY: install
