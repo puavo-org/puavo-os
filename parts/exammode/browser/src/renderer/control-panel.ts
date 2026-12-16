@@ -1,11 +1,11 @@
 export class ControlPanelController {
-  private controlPanel!: HTMLElement;
-  private controlPanelOverlay!: HTMLElement;
+  private readonly controlPanel!: HTMLElement;
+  private readonly controlPanelOverlay!: HTMLElement;
   private controlPanelClose!: HTMLButtonElement;
   private zoomSlider!: HTMLInputElement;
   private zoomLevelElement!: HTMLElement;
   private isVisible: boolean = false;
-  private pageView: Electron.WebviewTag;
+  private readonly pageView: Electron.WebviewTag;
 
   constructor(
     pageView: Electron.WebviewTag,

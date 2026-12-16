@@ -20,7 +20,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const showReload = config.get('showReload') !== 'false';
   const showAddressBar = config.get('showAddressBar') !== 'false';
   const showControlPanel = config.get('showControlPanel') !== 'false';
-  const isAddressBarInitiallyEditable = config.get('isAddressBarInitiallyEditable') !== 'false';
+  const isAddressBarInitiallyEditable =
+    config.get('isAddressBarInitiallyEditable') !== 'false';
   const keepAddressBarEditable =
     config.get('keepAddressBarEditable') !== 'false';
 
@@ -50,5 +51,8 @@ document.addEventListener('DOMContentLoaded', () => {
   controller.setReloadButtonVisibility(showReload);
   controller.setAddressBarVisibility(showAddressBar);
   controller.setControlPanelButtonVisibility(showControlPanel);
-  controller.setAddressBarConfig(isAddressBarInitiallyEditable, keepAddressBarEditable);
+  controller.setAddressBarConfig(
+    isAddressBarInitiallyEditable,
+    keepAddressBarEditable
+  );
 });

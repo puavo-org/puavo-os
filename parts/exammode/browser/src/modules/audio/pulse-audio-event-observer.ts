@@ -1,5 +1,6 @@
-import { spawn, ChildProcess } from 'node:child_process';
-import { PulseAudioEvent } from '../../types/types';
+import type { ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import type { PulseAudioEvent } from '../../types/types';
 import { logger } from '../../utils/logger';
 import * as concatjson from 'concatjson';
 

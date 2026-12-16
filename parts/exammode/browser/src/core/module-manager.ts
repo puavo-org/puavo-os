@@ -1,4 +1,5 @@
-import { BrowserWindow, ipcMain } from 'electron';
+import type { BrowserWindow } from 'electron';
+import { ipcMain } from 'electron';
 import type { Module } from '../modules/module';
 import { logger } from '../utils/logger';
 
@@ -53,9 +54,8 @@ export class ModuleManager {
     logger.info('Registering modules...');
 
     for (const module of this.modules) {
-      module.dispatchClientNotification = this.dispatchClientNotification.bind(
-        this
-      );
+      module.dispatchClientNotification =
+        this.dispatchClientNotification.bind(this);
       this.registerNotifyHandlers(module);
       this.registerQueryHandlers(module);
     }

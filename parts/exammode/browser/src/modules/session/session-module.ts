@@ -18,8 +18,14 @@ import { examBrowserDir } from '../../main';
 import * as path from 'path';
 
 const RSA_KEY_SIZE = 4096;
-export const PRIVATE_KEY_PATH = path.join(examBrowserDir, 'session-private-key.pem');
-export const PUBLIC_KEY_PATH  = path.join(examBrowserDir, 'session-public-key.der');
+export const PRIVATE_KEY_PATH = path.join(
+  examBrowserDir,
+  'session-private-key.pem'
+);
+export const PUBLIC_KEY_PATH = path.join(
+  examBrowserDir,
+  'session-public-key.der'
+);
 
 export class SessionModule implements Module {
   private static instance: SessionModule | null = null;
@@ -71,7 +77,9 @@ export class SessionModule implements Module {
    * Check if session module is enabled via configuration.
    */
   private async checkIfEnabled(): Promise<boolean> {
-    const output = await run('puavo-conf', ['puavo.exammode.browser.sessions.enabled']);
+    const output = await run('puavo-conf', [
+      'puavo.exammode.browser.sessions.enabled',
+    ]);
     const value = output.replace(/(\r?\n)+$/, ''); // strip newline at the end
     return value === 'true';
   }

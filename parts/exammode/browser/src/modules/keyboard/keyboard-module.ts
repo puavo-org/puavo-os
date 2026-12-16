@@ -8,8 +8,8 @@ import type {
 export class KeyboardModule implements Module {
   dispatchClientNotification: ClientNotificationHandler = () => {};
 
-  constructor() { }
-  
+  constructor() {}
+
   async getKeyboardLayouts(): Promise<string[]> {
     return [];
   }

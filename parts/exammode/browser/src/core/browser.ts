@@ -1,5 +1,5 @@
 import { SessionModule } from '../modules/session/session-module';
-import { InputEventInterceptor } from './input-event-interceptor';
+import type { InputEventInterceptor } from './input-event-interceptor';
 import type { LoadFileOptions, WebContents } from 'electron';
 import type { BrowserConfig } from '../types/types';
 import { logger } from '../utils/logger';

@@ -1,5 +1,6 @@
 import * as path from 'path';
-import { app, WebContents } from 'electron';
+import type { WebContents } from 'electron';
+import { app } from 'electron';
 export const examBrowserDir = path.join(
   app.getPath('home'),
   '.puavo/exam-browser'

@@ -1,4 +1,4 @@
-import { WindowsKioskAPI } from '../types/types';
+import type { WindowsKioskAPI } from '../types/types';
 import { getTranslations } from './translations';
 import './error.css';
 
@@ -8,12 +8,12 @@ interface ErrorPageControllerOptions {
 }
 
 class ErrorPageController {
-  private retryButton: HTMLButtonElement;
-  private exitButton: HTMLButtonElement;
-  private titleElement: HTMLElement;
-  private messageElement: HTMLElement;
+  private readonly retryButton: HTMLButtonElement;
+  private readonly exitButton: HTMLButtonElement;
+  private readonly titleElement: HTMLElement;
+  private readonly messageElement: HTMLElement;
   private failedUrl: string = '';
-  private api?: WindowsKioskAPI;
+  private readonly api?: WindowsKioskAPI;
 
   constructor(options: ErrorPageControllerOptions) {
     const container = options.container || document;

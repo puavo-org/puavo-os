@@ -1,17 +1,17 @@
 /* eslint-disable no-console */
-import { ControlPanelController } from './control-panel';
+import type { ControlPanelController } from './control-panel';
 
 export class ToolbarController {
   private backButton!: HTMLButtonElement;
-  private errorPageUrl: string;
+  private readonly errorPageUrl: string;
   private forwardButton!: HTMLButtonElement;
-  private locale: string;
+  private readonly locale: string;
   private reloadButton!: HTMLButtonElement;
   private controlPanelButton!: HTMLButtonElement;
   private addressBar!: HTMLInputElement;
   private pageView!: Electron.WebviewTag;
   private readonly themeMediaQuery: MediaQueryList;
-  private controlPanelController: ControlPanelController;
+  private readonly controlPanelController: ControlPanelController;
   private keepAddressBarEditable: boolean = false;
 
   constructor(
