@@ -3,6 +3,7 @@
 set -eu
 
 UKI_ROOT='/boot/efi/EFI/puavo'
+EFI_PARTITION_HOOKS='/etc/puavo-efi.d'
 
 logmsg() {
   logger -s -t puavo-install-uki "$@"
@@ -248,3 +249,15 @@ install_ukis "$UKI_ROOT" "$active_uki" || {
   logmsg -p user.err 'failed to install UKI files to EFI partition'
   exit 1
 }
+
+# An image places the other components it carries with hooks of its own,
+# so a hook always fits the component it places. A component that fails to
+# install does not stop the installation of the image. The hooks run in
+# the byte order of their names, whatever the locale.
+LC_COLLATE=C
+for hook in "${image_mountpoint}${EFI_PARTITION_HOOKS}"/*; do
+  [ -x "$hook" ] || continue
+  if ! "$hook" "$image_mountpoint" "$hosttype"; then
+    logmsg -p user.warning "the EFI partition hook '${hook##*/}' failed"
+  fi
+done

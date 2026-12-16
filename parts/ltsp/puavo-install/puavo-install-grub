@@ -554,6 +554,7 @@ load_env
 set text_normal_startup="Normal startup"
 set text_backup_normal_startup="Backup system, normal startup"
 set text_other_system_normal_startup="Other system, normal startup"
+set text_recovery="Settings"
 
 if test -z "${puavo_optional_grub_conf}"; then
   set puavo_optional_grub_conf="default"
@@ -720,6 +721,13 @@ function add_boot_options {
 
   if [ -f "$windows_image_path" ]; then
     add_boot_entry "$windows_image_path" "$windows_boot_label" "windows"
+  fi
+
+  # The recovery environment does not depend on the images, so its entry
+  # works when no image boots.
+  set recovery_path="/EFI/puavo/recovery/recovery.efi"
+  if test -f "$recovery_path"; then
+    add_boot_entry "$recovery_path" "$text_recovery" "recovery"
   fi
 }
 
