@@ -17,7 +17,7 @@ use crate::secure_boot::{
     chain::{Device, Measurement},
     validator::Validator,
 };
-use crate::system::shell;
+use crate::system::{shell, usage::Usage};
 use crate::tpm::pcr_index;
 
 pub const MAX_TOKENS: u32 = 32;
@@ -382,11 +382,17 @@ impl LuksTpmTokenManager {
                     public_key_path.display()
                 ));
 
+                // A tool runs on another system, which has no signature of
+                // the PCRs of the system it repairs. The enrollment works
+                // without one.
+                //
                 // Specify the signature file explicitly to enforce verification
-                arguments.push(
-                    "--tpm2-signature=/run/systemd/tpm2-pcr-signature.json"
-                        .to_string(),
-                );
+                if Usage::current() == Usage::Boot {
+                    arguments.push(
+                        "--tpm2-signature=/run/systemd/tpm2-pcr-signature.json"
+                            .to_string(),
+                    );
+                }
             }
             _ => {}
         }

@@ -10,3 +10,4 @@ pub mod reboot;
 pub mod secure_boot;
 pub mod shell;
 pub mod udev;
+pub mod usage;
