@@ -95,22 +95,19 @@ export default defineConfig([
       'object-shorthand': ['error', 'always'],
       'prefer-template': 'error',
     },
+  },
+  {
+    files: ['tests/**/*.ts'],
 
-    overrides: [
-      {
-        files: ['**/*.test.ts', '**/*.spec.ts', '**/__tests__/**/*.ts'],
-        env: {
-          jest: true, // or mocha: true, depending on your test runner
-        },
-        plugins: ['jest'],
-        extends: ['plugin:jest/recommended'],
-        rules: {
-          // override or disable rules here
-          '@typescript-eslint/no-explicit-any': 'off',
-          '@typescript-eslint/explicit-module-boundary-types': 'off',
-          // disable other rules as needed
-        },
+    languageOptions: {
+      globals: {
+        ...globals.jest,
       },
-    ],
+    },
+
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/explicit-module-boundary-types': 'off',
+    },
   },
 ]);
