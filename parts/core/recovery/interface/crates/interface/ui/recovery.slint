@@ -1,0 +1,141 @@
+// The recovery interface: draws the view the recovery flow gives it and
+// tells what the person did. Each view has a file of its own with its
+// texts. The window keeps the title, the keys that move between the items
+// of any view, and the switch of views.
+
+import { Palette } from "std-widgets.slint";
+import "Lato-Regular.ttf";
+import "Lato-Bold.ttf";
+import { ViewKind } from "kinds.slint";
+import { ViewState, PersonInput } from "state.slint";
+import { Theme } from "theme.slint";
+import { BusyView } from "views/busy-view.slint";
+import { CodeEntryView } from "views/code-entry-view.slint";
+import { FirmwareSetupView } from "views/firmware-setup-view.slint";
+import { NetworksView } from "views/networks-view.slint";
+import { NoticeView } from "views/notice-view.slint";
+import { PartitionsView } from "views/partitions-view.slint";
+import { PassphraseView } from "views/passphrase-view.slint";
+import { PhasesView } from "views/phases-view.slint";
+import { ServiceView } from "views/service-view.slint";
+import { StartView } from "views/start-view.slint";
+import { WaitingView } from "views/waiting-view.slint";
+
+export { ViewState, PersonInput }
+export {
+    BusyKind, ButtonKind, CodeRefusalKind, FirmwareActionKind,
+    FirmwareReadiness, NetworkItem, NoticeKind, PartitionItem, PhaseItem,
+    PhaseKind, PhaseState, ProblemKind, RecoveryFailureKind, SecurityKind,
+    ViewKind
+} from "kinds.slint";
+
+export component RecoveryWindow inherits Window {
+    in property <length> pointer-x;
+    in property <length> pointer-y;
+    property <ViewKind> view: ViewState.view;
+
+    background: Theme.background;
+    default-font-family: "Lato";
+
+    // Embedded fonts contain only the characters the texts of the interface
+    // use, and passphrases and translations use more than English does.
+    Text {
+        visible: false;
+        text: "ÅÄÖÜÉÈÀÇÑØÆåäöüéèàçñøæß€";
+    }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow || event.text == Key.LeftArrow) {
+                ViewState.selected = Math.max(0, ViewState.selected - 1);
+                return accept;
+            }
+            if (event.text == Key.DownArrow
+                    || event.text == Key.RightArrow
+                    || event.text == Key.Tab) {
+                ViewState.selected = Math.min(
+                    ViewState.choice-count - 1, ViewState.selected + 1);
+                return accept;
+            }
+            if (event.text == Key.Return) {
+                PersonInput.activate(ViewState.selected);
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                PersonInput.back();
+                return accept;
+            }
+            // The network list has no field, so the window has the keys.
+            if (event.text == "r" && root.view == ViewKind.networks) {
+                PersonInput.rescan-networks();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            Rectangle {
+                height: 84px;
+                background: Theme.bar;
+                HorizontalLayout {
+                    padding-left: 48px;
+                    alignment: start;
+                    Text {
+                        text: ViewState.debug
+                            ? @tr("Recovery") + " (" + @tr("Debug") + ")"
+                            : @tr("Recovery");
+                        font-size: 30px;
+                        font-weight: 700;
+                        color: Theme.accent;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                padding: 48px;
+                spacing: 24px;
+
+                if root.view == ViewKind.start: StartView { }
+                if root.view == ViewKind.partitions: PartitionsView { }
+                if root.view == ViewKind.firmware-setup: FirmwareSetupView { }
+                if root.view == ViewKind.phases: PhasesView { }
+                if root.view == ViewKind.busy: BusyView { }
+                if root.view == ViewKind.networks: NetworksView { }
+                if root.view == ViewKind.passphrase: PassphraseView { }
+                if root.view == ViewKind.code-entry: CodeEntryView { }
+                if root.view == ViewKind.service: ServiceView { }
+                if root.view == ViewKind.waiting-for-key
+                    || root.view == ViewKind.waiting-for-code: WaitingView { }
+                if root.view == ViewKind.notice: NoticeView { }
+
+                Rectangle { vertical-stretch: 1; }
+            }
+        }
+    }
+
+    // The pointer arrow, drawn last so it is on top.
+    Image {
+        x: root.pointer-x;
+        y: root.pointer-y;
+        width: 12px;
+        height: 19px;
+        source: @image-url("pointer.svg");
+    }
+
+    // The passphrase, code and address fields take the keys while they are
+    // shown.
+    changed view => {
+        if (root.view != ViewKind.passphrase
+                && root.view != ViewKind.code-entry
+                && root.view != ViewKind.service) {
+            scope.focus();
+        }
+    }
+    init => {
+        // The standard fields draw in light colours unless told that the
+        // background is dark.
+        Palette.color-scheme = ColorScheme.dark;
+        scope.focus();
+    }
+}

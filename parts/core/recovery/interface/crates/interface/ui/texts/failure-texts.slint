@@ -1,0 +1,45 @@
+import { RecoveryFailureKind } from "../kinds.slint";
+
+// Why getting the key failed, as the code entry, the address of the
+// service and the notices tell it.
+export global FailureTexts {
+    public pure function recovery(failure: RecoveryFailureKind) -> string {
+        if (failure == RecoveryFailureKind.no-bundle) {
+            return @tr("This device has no recovery information on its disk.");
+        }
+        if (failure == RecoveryFailureKind.malformed-address) {
+            return @tr("Type the address of a server alone, such as https://example.org.");
+        }
+        if (failure == RecoveryFailureKind.unreachable) {
+            return @tr("The recovery service did not answer.");
+        }
+        if (failure == RecoveryFailureKind.untrusted) {
+            return @tr("The recovery service failed to prove who it is.");
+        }
+        if (failure == RecoveryFailureKind.code-not-accepted) {
+            return @tr("The code was not accepted. Check that it was given for this device.");
+        }
+        if (failure == RecoveryFailureKind.code-in-use) {
+            return @tr("The code is already in use. Contact the admin.");
+        }
+        if (failure == RecoveryFailureKind.code-ended) {
+            return @tr("The code no longer works. Ask the admin for a new code.");
+        }
+        if (failure == RecoveryFailureKind.device-refused) {
+            return @tr("The recovery service refused this device. Contact support.");
+        }
+        if (failure == RecoveryFailureKind.not-cancelled) {
+            return @tr("Cancelling the request failed, so it stays. Try again when the network works.");
+        }
+        if (failure == RecoveryFailureKind.ended) {
+            return @tr("The recovery ended. Ask the admin for a new code.");
+        }
+        if (failure == RecoveryFailureKind.key-service-failed) {
+            return @tr("The key service failed to give the key.");
+        }
+        if (failure == RecoveryFailureKind.failed) {
+            return @tr("Getting the key failed.");
+        }
+        return "";
+    }
+}

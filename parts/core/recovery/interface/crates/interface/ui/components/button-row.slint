@@ -1,0 +1,45 @@
+import { ActionButton } from "action-button.slint";
+import { ButtonKind } from "../kinds.slint";
+import { ViewState, PersonInput } from "../state.slint";
+
+// The buttons of a view, after the items before them. Continue is the
+// primary one.
+export component ButtonRow inherits HorizontalLayout {
+    in property <[ButtonKind]> buttons;
+    // How many items of the view come before the buttons.
+    in property <int> first-place;
+
+    pure function label(button: ButtonKind) -> string {
+        if (button == ButtonKind.proceed) {
+            return @tr("Continue");
+        }
+        if (button == ButtonKind.back) {
+            return @tr("Back");
+        }
+        if (button == ButtonKind.change-network) {
+            return @tr("Change network");
+        }
+        if (button == ButtonKind.restart) {
+            return @tr("Restart");
+        }
+        if (button == ButtonKind.firmware-settings) {
+            return @tr("Firmware settings");
+        }
+        if (button == ButtonKind.power-off) {
+            return @tr("Power off");
+        }
+        return @tr("Save the log");
+    }
+
+    spacing: 20px;
+    alignment: start;
+    for button[index] in root.buttons: ActionButton {
+        label: root.label(button);
+        primary: button == ButtonKind.proceed;
+        selected: ViewState.selected == root.first-place + index;
+        clicked => {
+            ViewState.selected = root.first-place + index;
+            PersonInput.activate(root.first-place + index);
+        }
+    }
+}

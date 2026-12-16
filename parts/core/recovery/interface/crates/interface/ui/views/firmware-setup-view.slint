@@ -1,0 +1,55 @@
+import { ChoiceCard } from "../components/choice-card.slint";
+import { ViewHeading } from "../components/view-heading.slint";
+import { FirmwareActionKind, FirmwareReadiness } from "../kinds.slint";
+import { ViewState } from "../state.slint";
+
+// What the firmware setup must clear before a full reset, and the ways to
+// clear it.
+export component FirmwareSetupView inherits VerticalLayout {
+    pure function heading(readiness: FirmwareReadiness) -> string {
+        if (readiness == FirmwareReadiness.ready) {
+            return @tr("The firmware is ready for the reset.");
+        }
+        if (readiness == FirmwareReadiness.keys-not-cleared) {
+            return @tr("Clear the Secure Boot keys in the firmware setup first.");
+        }
+        if (readiness == FirmwareReadiness.tpm-not-cleared) {
+            return @tr("Clear the TPM in the firmware setup first.");
+        }
+        return @tr("Clear the Secure Boot keys and the TPM in the firmware setup first.");
+    }
+
+    pure function title(action: FirmwareActionKind) -> string {
+        if (action == FirmwareActionKind.open-firmware-setup) {
+            return @tr("Open the firmware setup");
+        }
+        if (action == FirmwareActionKind.request-tpm-clear) {
+            return @tr("Clear the TPM at the next start");
+        }
+        return @tr("Back");
+    }
+
+    pure function description(action: FirmwareActionKind) -> string {
+        if (action == FirmwareActionKind.open-firmware-setup) {
+            return @tr("The device restarts into its firmware setup. If it does not, press the setup key while it starts.");
+        }
+        if (action == FirmwareActionKind.request-tpm-clear) {
+            return @tr("The device restarts, and its firmware asks to confirm the clear.");
+        }
+        return "";
+    }
+
+    spacing: 24px;
+    ViewHeading {
+        heading: root.heading(ViewState.firmware-readiness);
+        hint: @tr("Clear them in the firmware setup, save, and start Recovery again.");
+    }
+    VerticalLayout {
+        spacing: 20px;
+        for action[index] in ViewState.firmware-actions: ChoiceCard {
+            title: root.title(action);
+            description: root.description(action);
+            place: index;
+        }
+    }
+}

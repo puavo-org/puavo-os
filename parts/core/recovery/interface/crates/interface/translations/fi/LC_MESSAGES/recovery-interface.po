@@ -1,0 +1,432 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: recovery-interface\n"
+"POT-Creation-Date: 2026-12-04 12:00+0000\n"
+"PO-Revision-Date: 2026-12-04 12:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fi\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "RecoveryWindow"
+msgid "Recovery"
+msgstr "Palautus"
+
+msgctxt "RecoveryWindow"
+msgid "Debug"
+msgstr "Vianetsintä"
+
+msgctxt "ButtonRow"
+msgid "Continue"
+msgstr "Jatka"
+
+msgctxt "ButtonRow"
+msgid "Back"
+msgstr "Takaisin"
+
+msgctxt "ButtonRow"
+msgid "Change network"
+msgstr "Vaihda verkko"
+
+msgctxt "ButtonRow"
+msgid "Restart"
+msgstr "Käynnistä uudelleen"
+
+msgctxt "ButtonRow"
+msgid "Firmware settings"
+msgstr "Laiteohjelmiston asetukset"
+
+msgctxt "ButtonRow"
+msgid "Power off"
+msgstr "Sammuta"
+
+msgctxt "ButtonRow"
+msgid "Save the log"
+msgstr "Tallenna loki"
+
+msgctxt "FailureTexts"
+msgid "This device has no recovery information on its disk."
+msgstr "Laitteen levyllä ei ole palautustietoja."
+
+msgctxt "FailureTexts"
+msgid "Type the address of a server alone, such as https://example.org."
+msgstr "Kirjoita pelkän palvelimen osoite, esimerkiksi https://example.org."
+
+msgctxt "FailureTexts"
+msgid "The recovery service did not answer."
+msgstr "Palautuspalvelu ei vastannut."
+
+msgctxt "FailureTexts"
+msgid "The recovery service failed to prove who it is."
+msgstr "Palautuspalvelun tunnistaminen epäonnistui."
+
+msgctxt "FailureTexts"
+msgid "The code was not accepted. Check that it was given for this device."
+msgstr "Koodia ei hyväksytty. Tarkista, että se on annettu tälle laitteelle."
+
+msgctxt "FailureTexts"
+msgid "The code is already in use. Contact the admin."
+msgstr "Koodi on jo käytössä. Ota yhteyttä ylläpitäjään."
+
+msgctxt "FailureTexts"
+msgid "The code no longer works. Ask the admin for a new code."
+msgstr "Koodi ei enää toimi. Pyydä ylläpitäjältä uusi koodi."
+
+msgctxt "FailureTexts"
+msgid "The recovery service refused this device. Contact support."
+msgstr "Palautuspalvelu hylkäsi tämän laitteen. Ota yhteyttä tukeen."
+
+msgctxt "FailureTexts"
+msgid "Cancelling the request failed, so it stays. Try again when the network works."
+msgstr "Pyynnön peruminen epäonnistui, joten se jää voimaan. Yritä uudelleen, kun verkko toimii."
+
+msgctxt "FailureTexts"
+msgid "The recovery ended. Ask the admin for a new code."
+msgstr "Palautus päättyi. Pyydä ylläpitäjältä uusi koodi."
+
+msgctxt "FailureTexts"
+msgid "The key service failed to give the key."
+msgstr "Avainpalvelu ei antanut avainta."
+
+msgctxt "FailureTexts"
+msgid "Getting the key failed."
+msgstr "Avaimen hakeminen epäonnistui."
+
+msgctxt "ProblemTexts"
+msgid "Reset the disk encryption"
+msgstr "Nollaa levyn salaus"
+
+msgctxt "ProblemTexts"
+msgid "Forgotten PIN"
+msgstr "Unohtunut PIN-koodi"
+
+msgctxt "ProblemTexts"
+msgid "Reset the kernel command line"
+msgstr "Palauta ytimen komentorivi"
+
+msgctxt "BusyView"
+msgid "Starting..."
+msgstr "Käynnistetään..."
+
+msgctxt "BusyView"
+msgid "Checking the network connection..."
+msgstr "Tarkistetaan verkkoyhteyttä..."
+
+msgctxt "BusyView"
+msgid "Checking the firmware..."
+msgstr "Tarkistetaan laiteohjelmistoa..."
+
+msgctxt "BusyView"
+msgid "Looking for wireless networks..."
+msgstr "Etsitään langattomia verkkoja..."
+
+msgctxt "BusyView"
+msgid "Connecting to {}..."
+msgstr "Yhdistetään verkkoon {}..."
+
+msgctxt "BusyView"
+msgid "Contacting the recovery service..."
+msgstr "Otetaan yhteyttä palautuspalveluun..."
+
+msgctxt "BusyView"
+msgid "Repairing the disk encryption..."
+msgstr "Korjataan levyn salausta..."
+
+msgctxt "BusyView"
+msgid "Saving the log..."
+msgstr "Tallennetaan lokia..."
+
+msgctxt "BusyView"
+msgid "Esc cancels."
+msgstr "Esc peruu."
+
+msgctxt "CodeEntryView"
+msgid "A code has eight letters and digits."
+msgstr "Koodissa on kahdeksan kirjainta ja numeroa."
+
+msgctxt "CodeEntryView"
+msgid "The code was not accepted. Check that it was given for this device."
+msgstr "Koodia ei hyväksytty. Tarkista, että se on annettu tälle laitteelle."
+
+msgctxt "CodeEntryView"
+msgid "The code is already in use. Contact the admin."
+msgstr "Koodi on jo käytössä. Ota yhteyttä ylläpitäjään."
+
+msgctxt "CodeEntryView"
+msgid "The code no longer works. Ask the admin for a new code."
+msgstr "Koodi ei enää toimi. Pyydä ylläpitäjältä uusi koodi."
+
+msgctxt "CodeEntryView"
+msgid "Enter the recovery code"
+msgstr "Anna palautuskoodi"
+
+msgctxt "CodeEntryView"
+msgid "An admin of the device or support opens a recovery for it and tells you the code. The serial number helps them find the device."
+msgstr "Laitteen ylläpitäjä tai tuki avaa sille palautuksen ja kertoo koodin. Sarjanumero auttaa heitä löytämään laitteen."
+
+msgctxt "CodeEntryView"
+msgid "Serial number"
+msgstr "Sarjanumero"
+
+msgctxt "CodeEntryView"
+msgid "Support:"
+msgstr "Tuki:"
+
+msgctxt "CodeEntryView"
+msgid "Type the code and press Enter. Esc goes back."
+msgstr "Kirjoita koodi ja paina Enter. Esc palaa takaisin."
+
+msgctxt "FirmwareSetupView"
+msgid "The firmware is ready for the reset."
+msgstr "Laiteohjelmisto on valmis nollaukseen."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the Secure Boot keys in the firmware setup first."
+msgstr "Tyhjennä ensin Secure Boot -avaimet laiteohjelmiston asetuksissa."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the TPM in the firmware setup first."
+msgstr "Tyhjennä ensin TPM laiteohjelmiston asetuksissa."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the Secure Boot keys and the TPM in the firmware setup first."
+msgstr "Tyhjennä ensin Secure Boot -avaimet ja TPM laiteohjelmiston asetuksissa."
+
+msgctxt "FirmwareSetupView"
+msgid "Open the firmware setup"
+msgstr "Avaa laiteohjelmiston asetukset"
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the TPM at the next start"
+msgstr "Tyhjennä TPM seuraavassa käynnistyksessä"
+
+msgctxt "FirmwareSetupView"
+msgid "Back"
+msgstr "Takaisin"
+
+msgctxt "FirmwareSetupView"
+msgid "The device restarts into its firmware setup. If it does not, press the setup key while it starts."
+msgstr "Laite käynnistyy laiteohjelmiston asetuksiin. Jos ei, paina asetusnäppäintä käynnistyksen aikana."
+
+msgctxt "FirmwareSetupView"
+msgid "The device restarts, and its firmware asks to confirm the clear."
+msgstr "Laite käynnistyy uudelleen, ja laiteohjelmisto pyytää vahvistamaan tyhjennyksen."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear them in the firmware setup, save, and start Recovery again."
+msgstr "Tyhjennä ne laiteohjelmiston asetuksissa, tallenna ja käynnistä Palautus uudelleen."
+
+msgctxt "NetworksView"
+msgid "open"
+msgstr "avoin"
+
+msgctxt "NetworksView"
+msgid "passphrase"
+msgstr "salasana"
+
+msgctxt "NetworksView"
+msgid "user name"
+msgstr "käyttäjätunnus"
+
+msgctxt "NetworksView"
+msgid "No wireless networks found."
+msgstr "Langattomia verkkoja ei löytynyt."
+
+msgctxt "NetworksView"
+msgid "R searches again."
+msgstr "R etsii uudelleen."
+
+msgctxt "NetworksView"
+msgid "Choose a network"
+msgstr "Valitse verkko"
+
+msgctxt "NetworksView"
+msgid "Arrows choose, Enter connects, R searches again."
+msgstr "Nuolet valitsevat, Enter yhdistää, R etsii uudelleen."
+
+msgctxt "NoticeView"
+msgid "No disk contains the recovery information of a device."
+msgstr "Millään levyllä ei ole laitteen palautustietoja."
+
+msgctxt "NoticeView"
+msgid "This step is not available yet."
+msgstr "Tämä vaihe ei ole vielä käytettävissä."
+
+msgctxt "NoticeView"
+msgid "Networks with a user name of one's own are not supported yet."
+msgstr "Verkkoja, joihin kirjaudutaan omalla käyttäjätunnuksella, ei vielä tueta."
+
+msgctxt "NoticeView"
+msgid "Looking for wireless networks failed."
+msgstr "Langattomien verkkojen etsiminen epäonnistui."
+
+msgctxt "NoticeView"
+msgid "The network refused the connection. Check the passphrase."
+msgstr "Verkko hylkäsi yhteyden. Tarkista salasana."
+
+msgctxt "NoticeView"
+msgid "The network did not answer in time."
+msgstr "Verkko ei vastannut ajoissa."
+
+msgctxt "NoticeView"
+msgid "Connecting to the network failed."
+msgstr "Verkkoon yhdistäminen epäonnistui."
+
+msgctxt "NoticeView"
+msgid "The key is missing. Enter the code again."
+msgstr "Avain puuttuu. Anna koodi uudelleen."
+
+msgctxt "NoticeView"
+msgid "Turn Secure Boot on in the firmware setup, then start Recovery again."
+msgstr "Ota Secure Boot käyttöön laiteohjelmiston asetuksissa ja käynnistä sitten Palautus uudelleen."
+
+msgctxt "NoticeView"
+msgid "The TPM does not answer. Turn it on in the firmware setup, then start Recovery again."
+msgstr "TPM ei vastaa. Ota se käyttöön laiteohjelmiston asetuksissa ja käynnistä sitten Palautus uudelleen."
+
+msgctxt "NoticeView"
+msgid "Repairing the disk encryption failed."
+msgstr "Levyn salauksen korjaus epäonnistui."
+
+msgctxt "NoticeView"
+msgid "All steps are done. The device restarts to finish."
+msgstr "Kaikki vaiheet on tehty. Laite käynnistyy uudelleen viimeistelläkseen."
+
+msgctxt "NoticeView"
+msgid "The log was saved to {}."
+msgstr "Loki tallennettiin levylle {}."
+
+msgctxt "NoticeView"
+msgid "No USB stick with a FAT file system was found. Insert one and try again."
+msgstr "USB-muistia, jossa on FAT-tiedostojärjestelmä, ei löytynyt. Liitä sellainen ja yritä uudelleen."
+
+msgctxt "NoticeView"
+msgid "The log was saved, but the USB stick failed to unmount. Turn the device off before taking the stick out."
+msgstr "Loki tallennettiin, mutta USB-muistin irrottaminen epäonnistui. Sammuta laite ennen kuin otat muistin pois."
+
+msgctxt "NoticeView"
+msgid "Saving the log failed."
+msgstr "Lokin tallentaminen epäonnistui."
+
+msgctxt "NoticeView"
+msgid "The recovery needs the disk the device was installed on."
+msgstr "Palautus tarvitsee levyn, jolle laite on asennettu."
+
+msgctxt "PartitionsView"
+msgid "Choose the disk of this device"
+msgstr "Valitse tämän laitteen levy"
+
+msgctxt "PartitionsView"
+msgid "Several disks contain recovery information. Choose the one with the serial number of this device."
+msgstr "Usealla levyllä on palautustietoja. Valitse se, jolla on tämän laitteen sarjanumero."
+
+msgctxt "PassphraseView"
+msgid "Passphrase for {}"
+msgstr "Verkon {} salasana"
+
+msgctxt "PassphraseView"
+msgid "Type the passphrase and press Enter. Tab shows it."
+msgstr "Kirjoita salasana ja paina Enter. Sarkain näyttää sen."
+
+msgctxt "PhasesView"
+msgid "Prepare the firmware"
+msgstr "Valmistele laiteohjelmisto"
+
+msgctxt "PhasesView"
+msgid "Connect to a network"
+msgstr "Yhdistä verkkoon"
+
+msgctxt "PhasesView"
+msgid "Enter the code"
+msgstr "Anna koodi"
+
+msgctxt "PhasesView"
+msgid "Repair the disk encryption"
+msgstr "Korjaa levyn salaus"
+
+msgctxt "PhasesView"
+msgid "Reset the kernel command line"
+msgstr "Palauta ytimen komentorivi"
+
+msgctxt "PhasesView"
+msgid "These steps fix the device."
+msgstr "Nämä vaiheet korjaavat laitteen."
+
+msgctxt "ServiceView"
+msgid "Recovery service"
+msgstr "Palautuspalvelu"
+
+msgctxt "ServiceView"
+msgid "The device sends the recovery code to this address. Change it only if an admin gave you another one. Press Enter to go on. Esc goes back."
+msgstr "Laite lähettää palautuskoodin tähän osoitteeseen. Vaihda se vain, jos ylläpitäjä antoi sinulle toisen. Paina Enter jatkaaksesi. Esc palaa takaisin."
+
+msgctxt "ServiceView"
+msgid "Potentially unsafe"
+msgstr "Mahdollisesti epäturvallinen"
+
+msgctxt "ServiceView"
+msgid "The address uses plain HTTP, which is not encrypted. Use it only if an admin gave you the address. Tab ticks the box, Enter goes on."
+msgstr "Osoite käyttää salaamatonta HTTP:tä. Käytä sitä vain, jos ylläpitäjä antoi sinulle osoitteen. Sarkain rastittaa ruudun, Enter jatkaa."
+
+msgctxt "ServiceView"
+msgid "I understand that the service is not verified and want to continue."
+msgstr "Ymmärrän, ettei palvelua voitu varmistaa, ja haluan jatkaa."
+
+msgctxt "StartView"
+msgid "The device has a new mainboard, or its Secure Boot keys or its TPM were cleared."
+msgstr "Laitteessa on uusi emolevy, tai sen Secure Boot -avaimet tai TPM on tyhjennetty."
+
+msgctxt "StartView"
+msgid "The PIN of the device is forgotten."
+msgstr "Laitteen PIN-koodi on unohtunut."
+
+msgctxt "StartView"
+msgid "The device stops while starting after a change to its settings."
+msgstr "Laite pysähtyy käynnistyessään asetusten muutoksen jälkeen."
+
+msgctxt "StartView"
+msgid "What needs fixing?"
+msgstr "Mikä pitää korjata?"
+
+msgctxt "StartView"
+msgid "Choose what happened to this device."
+msgstr "Valitse, mitä tälle laitteelle tapahtui."
+
+msgctxt "WaitingView"
+msgid "In the queue of the key service."
+msgstr "Avainpalvelun jonossa."
+
+msgctxt "WaitingView"
+msgid "Next in the queue."
+msgstr "Seuraavana jonossa."
+
+msgctxt "WaitingView"
+msgid "Number {} in the queue."
+msgstr "Jonossa sijalla {}."
+
+msgctxt "WaitingView"
+msgid "Waiting for the key"
+msgstr "Odotetaan avainta"
+
+msgctxt "WaitingView"
+msgid "Back cancels the request, and the same code works again."
+msgstr "Takaisin peruu pyynnön, ja sama koodi toimii uudelleen."
+
+msgctxt "WaitingView"
+msgid "Waiting for the code"
+msgstr "Odotetaan koodia"
+
+msgctxt "WaitingView"
+msgid "The code is already in use. Contact the admin."
+msgstr "Koodi on jo käytössä. Ota yhteyttä ylläpitäjään."
+
+msgctxt "WaitingView"
+msgid "The device tries the code again by itself."
+msgstr "Laite kokeilee koodia uudelleen itse."
+
+msgctxt "WaitingView"
+msgid "The device may be turned off. Recovery continues when it is started again."
+msgstr "Laitteen voi sammuttaa. Palautus jatkuu, kun se käynnistetään uudelleen."

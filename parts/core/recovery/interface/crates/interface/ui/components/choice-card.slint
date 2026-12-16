@@ -1,0 +1,33 @@
+import { Card } from "card.slint";
+import { ViewState, PersonInput } from "../state.slint";
+import { Theme } from "../theme.slint";
+
+// A choice of a list, with a title and a description, at a place of the
+// items the arrow keys move between.
+export component ChoiceCard inherits Card {
+    in property <string> title;
+    in property <string> description;
+    in property <int> place;
+
+    height: 120px;
+    selected: ViewState.selected == root.place;
+    clicked => {
+        ViewState.selected = root.place;
+        PersonInput.activate(root.place);
+    }
+    VerticalLayout {
+        padding: 24px;
+        spacing: 8px;
+        Text {
+            text: root.title;
+            font-size: 30px;
+            font-weight: 700;
+            color: Theme.text;
+        }
+        Text {
+            text: root.description;
+            font-size: 22px;
+            color: Theme.muted;
+        }
+    }
+}

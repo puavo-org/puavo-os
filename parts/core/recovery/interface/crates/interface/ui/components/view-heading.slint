@@ -1,0 +1,27 @@
+import { Theme } from "../theme.slint";
+
+// The heading of a view and the hint under it.
+export component ViewHeading inherits VerticalLayout {
+    in property <string> heading;
+    in property <string> hint;
+    // A warning colours the heading.
+    in property <bool> warning;
+
+    spacing: 24px;
+    // A view that stretches, such as the network list, gives the extra
+    // height to its content.
+    vertical-stretch: 0;
+    Text {
+        text: root.heading;
+        font-size: 40px;
+        font-weight: 700;
+        color: root.warning ? Theme.warning : Theme.text;
+        wrap: word-wrap;
+    }
+    Text {
+        text: root.hint;
+        font-size: 24px;
+        color: Theme.muted;
+        wrap: word-wrap;
+    }
+}

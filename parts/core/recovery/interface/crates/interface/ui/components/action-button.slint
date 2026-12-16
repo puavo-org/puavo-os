@@ -1,0 +1,35 @@
+import { Theme } from "../theme.slint";
+
+// A button with a label. The primary one is filled with the accent.
+export component ActionButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    in property <bool> primary;
+    callback clicked();
+    TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+    height: 64px;
+    min-width: 200px;
+    border-radius: 32px;
+    background: root.primary ? Theme.accent : Theme.surface;
+    border-width: root.selected ? 4px : 1px;
+    border-color: !root.selected ? Theme.border
+        : root.primary ? Theme.text
+        : Theme.accent;
+    // The button grows with its label, which is longer in some languages.
+    HorizontalLayout {
+        padding-left: 28px;
+        padding-right: 28px;
+        Text {
+            text: root.label;
+            font-size: 24px;
+            font-weight: 700;
+            color: root.primary ? Theme.on-accent : Theme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

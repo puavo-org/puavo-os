@@ -1,0 +1,56 @@
+// The state of the shown view, which the presenter sets, and what the
+// person does, which the presenter receives.
+
+import {
+    BusyKind, ButtonKind, CodeRefusalKind, FirmwareActionKind,
+    FirmwareReadiness, NetworkItem, NoticeKind, PartitionItem, PhaseItem,
+    ProblemKind, RecoveryFailureKind, ViewKind
+} from "kinds.slint";
+
+export global ViewState {
+    in property <ViewKind> view;
+    // The item the arrow keys moved to, and how many items they move
+    // between.
+    in-out property <int> selected;
+    in property <int> choice-count;
+    // A debug build marks the title.
+    in property <bool> debug;
+    // The support sites, empty without them.
+    in property <string> support;
+
+    in property <[ProblemKind]> problems;
+    in property <[ButtonKind]> buttons;
+    in property <[PartitionItem]> partitions;
+    in property <FirmwareReadiness> firmware-readiness;
+    in property <[FirmwareActionKind]> firmware-actions;
+    in property <ProblemKind> problem;
+    in property <[PhaseItem]> phases;
+    in property <BusyKind> busy;
+    in property <[NetworkItem]> networks;
+    in property <string> network-name;
+    // Whether the passphrase field shows what was typed.
+    in-out property <bool> passphrase-shown;
+    in property <string> serial-number;
+    in property <CodeRefusalKind> code-refusal;
+    // Why a join, the address or the request failed.
+    in property <RecoveryFailureKind> recovery-failure;
+    in property <string> address;
+    in property <bool> plain-http;
+    in property <bool> warning-accepted;
+    // The place in the queue, 0 while unknown.
+    in property <int> queue-position;
+    in property <NoticeKind> notice;
+    // The words of the boot trust manager of a failed repair, or the disk
+    // a log was saved to.
+    in property <string> notice-detail;
+}
+
+export global PersonInput {
+    callback activate(int);
+    callback back();
+    callback rescan-networks();
+    callback submit-passphrase(string);
+    callback submit-code(string);
+    callback submit-address(string);
+    callback toggle-warning-accepted();
+}

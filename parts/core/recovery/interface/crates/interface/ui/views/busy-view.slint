@@ -1,0 +1,37 @@
+import { ViewHeading } from "../components/view-heading.slint";
+import { BusyKind } from "../kinds.slint";
+import { ViewState } from "../state.slint";
+
+// A view that waits for work and takes no choice.
+export component BusyView inherits VerticalLayout {
+    pure function heading(busy: BusyKind) -> string {
+        if (busy == BusyKind.starting) {
+            return @tr("Starting...");
+        }
+        if (busy == BusyKind.checking-connection) {
+            return @tr("Checking the network connection...");
+        }
+        if (busy == BusyKind.checking-firmware) {
+            return @tr("Checking the firmware...");
+        }
+        if (busy == BusyKind.scanning) {
+            return @tr("Looking for wireless networks...");
+        }
+        if (busy == BusyKind.connecting) {
+            return @tr("Connecting to {}...", ViewState.network-name);
+        }
+        if (busy == BusyKind.requesting) {
+            return @tr("Contacting the recovery service...");
+        }
+        if (busy == BusyKind.repairing) {
+            return @tr("Repairing the disk encryption...");
+        }
+        return @tr("Saving the log...");
+    }
+
+    ViewHeading {
+        heading: root.heading(ViewState.busy);
+        // A connection can be cancelled.
+        hint: ViewState.busy == BusyKind.connecting ? @tr("Esc cancels.") : "";
+    }
+}

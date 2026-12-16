@@ -1,0 +1,69 @@
+// The kinds and items the presenter gives the views. The views turn them
+// into texts.
+
+export enum ViewKind {
+    start, partitions, firmware-setup, phases, busy, networks, passphrase,
+    code-entry, service, waiting-for-key, waiting-for-code, notice
+}
+
+// What a busy view waits for.
+export enum BusyKind {
+    starting, checking-connection, checking-firmware, scanning, connecting,
+    requesting, repairing, saving-log
+}
+
+export enum ProblemKind { full-reset, forgotten-pin, command-line }
+
+export enum PhaseKind {
+    prepare-firmware, connect-network, enter-code, repair, reset-command-line
+}
+
+export enum PhaseState { done, current, waiting }
+
+export struct PhaseItem {
+    phase: PhaseKind,
+    state: PhaseState,
+}
+
+// The buttons under the list of a view.
+export enum ButtonKind {
+    proceed, back, change-network, restart, firmware-settings, power-off,
+    save-log
+}
+
+export struct PartitionItem {
+    serial-number: string,
+    disk: string,
+}
+
+export enum FirmwareReadiness {
+    ready, keys-not-cleared, tpm-not-cleared, nothing-cleared
+}
+
+export enum FirmwareActionKind { open-firmware-setup, request-tpm-clear, back }
+
+export enum SecurityKind { open, personal, enterprise }
+
+export struct NetworkItem {
+    name: string,
+    signal: int,
+    security: SecurityKind,
+}
+
+// Why getting the key failed, or none.
+export enum RecoveryFailureKind {
+    none, no-bundle, malformed-address, unreachable, untrusted,
+    code-not-accepted, code-in-use, code-ended, device-refused, not-cancelled,
+    ended, key-service-failed, failed
+}
+
+// Why a typed code was refused, or none.
+export enum CodeRefusalKind { none, malformed, not-accepted, in-use, ended, failed }
+
+export enum NoticeKind {
+    no-device-partition, step-not-available, enterprise-not-supported,
+    scan-failed, network-refused, network-no-answer, network-failed,
+    recovery-failed, repair-no-key, repair-secure-boot-disabled,
+    repair-tpm-not-working, repair-failed, finished, log-saved,
+    log-no-usb-stick, log-not-unmounted, log-not-saved
+}

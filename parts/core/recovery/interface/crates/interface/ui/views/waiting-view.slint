@@ -1,0 +1,53 @@
+import { ButtonRow } from "../components/button-row.slint";
+import { ViewHeading } from "../components/view-heading.slint";
+import { ViewKind } from "../kinds.slint";
+import { ViewState } from "../state.slint";
+import { Theme } from "../theme.slint";
+
+// A request that waits for the key in the queue, or for its code. It
+// waits also while the device is off, so the view offers to turn it off.
+export component WaitingView inherits VerticalLayout {
+    property <bool> for-code: ViewState.view == ViewKind.waiting-for-code;
+
+    pure function queue-status(position: int) -> string {
+        if (position == 0) {
+            return @tr("In the queue of the key service.");
+        }
+        if (position == 1) {
+            return @tr("Next in the queue.");
+        }
+        return @tr("Number {} in the queue.", position);
+    }
+
+    spacing: 24px;
+    if !root.for-code: ViewHeading {
+        heading: @tr("Waiting for the key");
+        hint: @tr("Back cancels the request, and the same code works again.");
+    }
+    if root.for-code: ViewHeading {
+        heading: @tr("Waiting for the code");
+        hint: @tr("The code is already in use. Contact the admin.");
+    }
+    VerticalLayout {
+        spacing: 20px;
+        alignment: start;
+        Text {
+            text: root.for-code
+                ? @tr("The device tries the code again by itself.")
+                : root.queue-status(ViewState.queue-position);
+            font-size: 30px;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+        Text {
+            text: @tr("The device may be turned off. Recovery continues when it is started again.");
+            font-size: 22px;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+        ButtonRow {
+            buttons: ViewState.buttons;
+            first-place: 0;
+        }
+    }
+}

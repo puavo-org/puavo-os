@@ -1,0 +1,432 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: recovery-interface\n"
+"POT-Creation-Date: 2026-12-04 12:00+0000\n"
+"PO-Revision-Date: 2026-12-04 12:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: sv\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "RecoveryWindow"
+msgid "Recovery"
+msgstr "Återställning"
+
+msgctxt "RecoveryWindow"
+msgid "Debug"
+msgstr "Felsökning"
+
+msgctxt "ButtonRow"
+msgid "Continue"
+msgstr "Fortsätt"
+
+msgctxt "ButtonRow"
+msgid "Back"
+msgstr "Tillbaka"
+
+msgctxt "ButtonRow"
+msgid "Change network"
+msgstr "Byt nätverk"
+
+msgctxt "ButtonRow"
+msgid "Restart"
+msgstr "Starta om"
+
+msgctxt "ButtonRow"
+msgid "Firmware settings"
+msgstr "Inställningar för fast programvara"
+
+msgctxt "ButtonRow"
+msgid "Power off"
+msgstr "Stäng av"
+
+msgctxt "ButtonRow"
+msgid "Save the log"
+msgstr "Spara loggen"
+
+msgctxt "FailureTexts"
+msgid "This device has no recovery information on its disk."
+msgstr "Enhetens disk saknar återställningsinformation."
+
+msgctxt "FailureTexts"
+msgid "Type the address of a server alone, such as https://example.org."
+msgstr "Skriv adressen till enbart en server, till exempel https://example.org."
+
+msgctxt "FailureTexts"
+msgid "The recovery service did not answer."
+msgstr "Återställningstjänsten svarade inte."
+
+msgctxt "FailureTexts"
+msgid "The recovery service failed to prove who it is."
+msgstr "Återställningstjänsten kunde inte bevisa sin identitet."
+
+msgctxt "FailureTexts"
+msgid "The code was not accepted. Check that it was given for this device."
+msgstr "Koden godtogs inte. Kontrollera att den gavs för den här enheten."
+
+msgctxt "FailureTexts"
+msgid "The code is already in use. Contact the admin."
+msgstr "Koden används redan. Kontakta administratören."
+
+msgctxt "FailureTexts"
+msgid "The code no longer works. Ask the admin for a new code."
+msgstr "Koden fungerar inte längre. Be administratören om en ny kod."
+
+msgctxt "FailureTexts"
+msgid "The recovery service refused this device. Contact support."
+msgstr "Återställningstjänsten avvisade den här enheten. Kontakta supporten."
+
+msgctxt "FailureTexts"
+msgid "Cancelling the request failed, so it stays. Try again when the network works."
+msgstr "Det gick inte att avbryta begäran, så den finns kvar. Försök igen när nätverket fungerar."
+
+msgctxt "FailureTexts"
+msgid "The recovery ended. Ask the admin for a new code."
+msgstr "Återställningen avslutades. Be administratören om en ny kod."
+
+msgctxt "FailureTexts"
+msgid "The key service failed to give the key."
+msgstr "Nyckeltjänsten kunde inte lämna ut nyckeln."
+
+msgctxt "FailureTexts"
+msgid "Getting the key failed."
+msgstr "Hämtningen av nyckeln misslyckades."
+
+msgctxt "ProblemTexts"
+msgid "Reset the disk encryption"
+msgstr "Återställ diskkrypteringen"
+
+msgctxt "ProblemTexts"
+msgid "Forgotten PIN"
+msgstr "Bortglömd PIN-kod"
+
+msgctxt "ProblemTexts"
+msgid "Reset the kernel command line"
+msgstr "Återställ kärnans kommandorad"
+
+msgctxt "BusyView"
+msgid "Starting..."
+msgstr "Startar..."
+
+msgctxt "BusyView"
+msgid "Checking the network connection..."
+msgstr "Kontrollerar nätverksanslutningen..."
+
+msgctxt "BusyView"
+msgid "Checking the firmware..."
+msgstr "Kontrollerar firmware..."
+
+msgctxt "BusyView"
+msgid "Looking for wireless networks..."
+msgstr "Söker efter trådlösa nätverk..."
+
+msgctxt "BusyView"
+msgid "Connecting to {}..."
+msgstr "Ansluter till {}..."
+
+msgctxt "BusyView"
+msgid "Contacting the recovery service..."
+msgstr "Kontaktar återställningstjänsten..."
+
+msgctxt "BusyView"
+msgid "Repairing the disk encryption..."
+msgstr "Reparerar diskkrypteringen..."
+
+msgctxt "BusyView"
+msgid "Saving the log..."
+msgstr "Sparar loggen..."
+
+msgctxt "BusyView"
+msgid "Esc cancels."
+msgstr "Esc avbryter."
+
+msgctxt "CodeEntryView"
+msgid "A code has eight letters and digits."
+msgstr "En kod har åtta bokstäver och siffror."
+
+msgctxt "CodeEntryView"
+msgid "The code was not accepted. Check that it was given for this device."
+msgstr "Koden godtogs inte. Kontrollera att den gavs för den här enheten."
+
+msgctxt "CodeEntryView"
+msgid "The code is already in use. Contact the admin."
+msgstr "Koden används redan. Kontakta administratören."
+
+msgctxt "CodeEntryView"
+msgid "The code no longer works. Ask the admin for a new code."
+msgstr "Koden fungerar inte längre. Be administratören om en ny kod."
+
+msgctxt "CodeEntryView"
+msgid "Enter the recovery code"
+msgstr "Ange återställningskoden"
+
+msgctxt "CodeEntryView"
+msgid "An admin of the device or support opens a recovery for it and tells you the code. The serial number helps them find the device."
+msgstr "Enhetens administratör eller supporten öppnar en återställning för den och ger dig koden. Serienumret hjälper dem att hitta enheten."
+
+msgctxt "CodeEntryView"
+msgid "Serial number"
+msgstr "Serienummer"
+
+msgctxt "CodeEntryView"
+msgid "Support:"
+msgstr "Support:"
+
+msgctxt "CodeEntryView"
+msgid "Type the code and press Enter. Esc goes back."
+msgstr "Skriv koden och tryck på Enter. Esc går tillbaka."
+
+msgctxt "FirmwareSetupView"
+msgid "The firmware is ready for the reset."
+msgstr "Firmware är redo för återställningen."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the Secure Boot keys in the firmware setup first."
+msgstr "Rensa först Secure Boot-nycklarna i firmware-inställningarna."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the TPM in the firmware setup first."
+msgstr "Rensa först TPM i firmware-inställningarna."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the Secure Boot keys and the TPM in the firmware setup first."
+msgstr "Rensa först Secure Boot-nycklarna och TPM i firmware-inställningarna."
+
+msgctxt "FirmwareSetupView"
+msgid "Open the firmware setup"
+msgstr "Öppna firmware-inställningarna"
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the TPM at the next start"
+msgstr "Rensa TPM vid nästa start"
+
+msgctxt "FirmwareSetupView"
+msgid "Back"
+msgstr "Tillbaka"
+
+msgctxt "FirmwareSetupView"
+msgid "The device restarts into its firmware setup. If it does not, press the setup key while it starts."
+msgstr "Enheten startar om till firmware-inställningarna. Om den inte gör det, tryck på inställningstangenten medan den startar."
+
+msgctxt "FirmwareSetupView"
+msgid "The device restarts, and its firmware asks to confirm the clear."
+msgstr "Enheten startar om och dess firmware ber om bekräftelse av rensningen."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear them in the firmware setup, save, and start Recovery again."
+msgstr "Rensa dem i firmware-inställningarna, spara och starta Återställning igen."
+
+msgctxt "NetworksView"
+msgid "open"
+msgstr "öppet"
+
+msgctxt "NetworksView"
+msgid "passphrase"
+msgstr "lösenfras"
+
+msgctxt "NetworksView"
+msgid "user name"
+msgstr "användarnamn"
+
+msgctxt "NetworksView"
+msgid "No wireless networks found."
+msgstr "Inga trådlösa nätverk hittades."
+
+msgctxt "NetworksView"
+msgid "R searches again."
+msgstr "R söker igen."
+
+msgctxt "NetworksView"
+msgid "Choose a network"
+msgstr "Välj ett nätverk"
+
+msgctxt "NetworksView"
+msgid "Arrows choose, Enter connects, R searches again."
+msgstr "Pilarna väljer, Enter ansluter, R söker igen."
+
+msgctxt "NoticeView"
+msgid "No disk contains the recovery information of a device."
+msgstr "Ingen disk har en enhets återställningsinformation."
+
+msgctxt "NoticeView"
+msgid "This step is not available yet."
+msgstr "Det här steget är inte tillgängligt ännu."
+
+msgctxt "NoticeView"
+msgid "Networks with a user name of one's own are not supported yet."
+msgstr "Nätverk med eget användarnamn stöds inte ännu."
+
+msgctxt "NoticeView"
+msgid "Looking for wireless networks failed."
+msgstr "Sökningen efter trådlösa nätverk misslyckades."
+
+msgctxt "NoticeView"
+msgid "The network refused the connection. Check the passphrase."
+msgstr "Nätverket avvisade anslutningen. Kontrollera lösenfrasen."
+
+msgctxt "NoticeView"
+msgid "The network did not answer in time."
+msgstr "Nätverket svarade inte i tid."
+
+msgctxt "NoticeView"
+msgid "Connecting to the network failed."
+msgstr "Anslutningen till nätverket misslyckades."
+
+msgctxt "NoticeView"
+msgid "The key is missing. Enter the code again."
+msgstr "Nyckeln saknas. Ange koden igen."
+
+msgctxt "NoticeView"
+msgid "Turn Secure Boot on in the firmware setup, then start Recovery again."
+msgstr "Slå på Secure Boot i firmware-inställningarna och starta sedan Återställning igen."
+
+msgctxt "NoticeView"
+msgid "The TPM does not answer. Turn it on in the firmware setup, then start Recovery again."
+msgstr "TPM svarar inte. Slå på det i firmware-inställningarna och starta sedan Återställning igen."
+
+msgctxt "NoticeView"
+msgid "Repairing the disk encryption failed."
+msgstr "Reparationen av diskkrypteringen misslyckades."
+
+msgctxt "NoticeView"
+msgid "All steps are done. The device restarts to finish."
+msgstr "Alla steg är klara. Enheten startar om för att slutföra."
+
+msgctxt "NoticeView"
+msgid "The log was saved to {}."
+msgstr "Loggen sparades på {}."
+
+msgctxt "NoticeView"
+msgid "No USB stick with a FAT file system was found. Insert one and try again."
+msgstr "Inget USB-minne med FAT-filsystem hittades. Sätt i ett och försök igen."
+
+msgctxt "NoticeView"
+msgid "The log was saved, but the USB stick failed to unmount. Turn the device off before taking the stick out."
+msgstr "Loggen sparades, men det gick inte att avmontera USB-minnet. Stäng av enheten innan du tar ut minnet."
+
+msgctxt "NoticeView"
+msgid "Saving the log failed."
+msgstr "Det gick inte att spara loggen."
+
+msgctxt "NoticeView"
+msgid "The recovery needs the disk the device was installed on."
+msgstr "Återställningen behöver disken som enheten installerades på."
+
+msgctxt "PartitionsView"
+msgid "Choose the disk of this device"
+msgstr "Välj den här enhetens disk"
+
+msgctxt "PartitionsView"
+msgid "Several disks contain recovery information. Choose the one with the serial number of this device."
+msgstr "Flera diskar har återställningsinformation. Välj den med den här enhetens serienummer."
+
+msgctxt "PassphraseView"
+msgid "Passphrase for {}"
+msgstr "Lösenfras för {}"
+
+msgctxt "PassphraseView"
+msgid "Type the passphrase and press Enter. Tab shows it."
+msgstr "Skriv lösenfrasen och tryck på Enter. Tabb visar den."
+
+msgctxt "PhasesView"
+msgid "Prepare the firmware"
+msgstr "Förbered firmware"
+
+msgctxt "PhasesView"
+msgid "Connect to a network"
+msgstr "Anslut till ett nätverk"
+
+msgctxt "PhasesView"
+msgid "Enter the code"
+msgstr "Ange koden"
+
+msgctxt "PhasesView"
+msgid "Repair the disk encryption"
+msgstr "Reparera diskkrypteringen"
+
+msgctxt "PhasesView"
+msgid "Reset the kernel command line"
+msgstr "Återställ kärnans kommandorad"
+
+msgctxt "PhasesView"
+msgid "These steps fix the device."
+msgstr "De här stegen åtgärdar enheten."
+
+msgctxt "ServiceView"
+msgid "Recovery service"
+msgstr "Återställningstjänst"
+
+msgctxt "ServiceView"
+msgid "The device sends the recovery code to this address. Change it only if an admin gave you another one. Press Enter to go on. Esc goes back."
+msgstr "Enheten skickar återställningskoden till den här adressen. Ändra den bara om administratören gav dig en annan. Tryck på Enter för att fortsätta. Esc går tillbaka."
+
+msgctxt "ServiceView"
+msgid "Potentially unsafe"
+msgstr "Potentiellt osäker"
+
+msgctxt "ServiceView"
+msgid "The address uses plain HTTP, which is not encrypted. Use it only if an admin gave you the address. Tab ticks the box, Enter goes on."
+msgstr "Adressen använder okrypterad HTTP. Använd den bara om administratören gav dig adressen. Tabb kryssar i rutan, Enter fortsätter."
+
+msgctxt "ServiceView"
+msgid "I understand that the service is not verified and want to continue."
+msgstr "Jag förstår att tjänsten inte kunde verifieras och vill fortsätta."
+
+msgctxt "StartView"
+msgid "The device has a new mainboard, or its Secure Boot keys or its TPM were cleared."
+msgstr "Enheten har ett nytt moderkort, eller så har dess Secure Boot-nycklar eller TPM rensats."
+
+msgctxt "StartView"
+msgid "The PIN of the device is forgotten."
+msgstr "Enhetens PIN-kod har glömts bort."
+
+msgctxt "StartView"
+msgid "The device stops while starting after a change to its settings."
+msgstr "Enheten stannar under starten efter en ändring av dess inställningar."
+
+msgctxt "StartView"
+msgid "What needs fixing?"
+msgstr "Vad behöver åtgärdas?"
+
+msgctxt "StartView"
+msgid "Choose what happened to this device."
+msgstr "Välj vad som hände med den här enheten."
+
+msgctxt "WaitingView"
+msgid "In the queue of the key service."
+msgstr "I nyckeltjänstens kö."
+
+msgctxt "WaitingView"
+msgid "Next in the queue."
+msgstr "Näst på tur i kön."
+
+msgctxt "WaitingView"
+msgid "Number {} in the queue."
+msgstr "Plats {} i kön."
+
+msgctxt "WaitingView"
+msgid "Waiting for the key"
+msgstr "Väntar på nyckeln"
+
+msgctxt "WaitingView"
+msgid "Back cancels the request, and the same code works again."
+msgstr "Tillbaka avbryter begäran, och samma kod fungerar igen."
+
+msgctxt "WaitingView"
+msgid "Waiting for the code"
+msgstr "Väntar på koden"
+
+msgctxt "WaitingView"
+msgid "The code is already in use. Contact the admin."
+msgstr "Koden används redan. Kontakta administratören."
+
+msgctxt "WaitingView"
+msgid "The device tries the code again by itself."
+msgstr "Enheten försöker med koden igen av sig själv."
+
+msgctxt "WaitingView"
+msgid "The device may be turned off. Recovery continues when it is started again."
+msgstr "Enheten kan stängas av. Återställningen fortsätter när den startas igen."

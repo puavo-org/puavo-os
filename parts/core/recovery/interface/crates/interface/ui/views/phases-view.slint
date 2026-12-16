@@ -1,0 +1,72 @@
+import { ButtonRow } from "../components/button-row.slint";
+import { ViewHeading } from "../components/view-heading.slint";
+import { PhaseKind, PhaseState } from "../kinds.slint";
+import { ViewState } from "../state.slint";
+import { ProblemTexts } from "../texts/problem-texts.slint";
+import { Theme } from "../theme.slint";
+
+// The phases of the chosen problem, each marked done, current or waiting.
+export component PhasesView inherits VerticalLayout {
+    pure function title(phase: PhaseKind) -> string {
+        if (phase == PhaseKind.prepare-firmware) {
+            return @tr("Prepare the firmware");
+        }
+        if (phase == PhaseKind.connect-network) {
+            return @tr("Connect to a network");
+        }
+        if (phase == PhaseKind.enter-code) {
+            return @tr("Enter the code");
+        }
+        if (phase == PhaseKind.repair) {
+            return @tr("Repair the disk encryption");
+        }
+        return @tr("Reset the kernel command line");
+    }
+
+    spacing: 24px;
+    ViewHeading {
+        heading: ProblemTexts.title(ViewState.problem);
+        hint: @tr("These steps fix the device.");
+    }
+    VerticalLayout {
+        spacing: 16px;
+        for phase in ViewState.phases: HorizontalLayout {
+            spacing: 20px;
+            height: 56px;
+            Rectangle {
+                width: 48px;
+                height: 48px;
+                border-radius: 24px;
+                background:
+                    phase.state == PhaseState.done ? Theme.accent
+                    : phase.state == PhaseState.current
+                    ? Theme.accent-soft : Theme.surface;
+                border-width: phase.state == PhaseState.done ? 0px : 2px;
+                border-color:
+                    phase.state == PhaseState.current
+                    ? Theme.accent : Theme.border;
+                Text {
+                    text: phase.state == PhaseState.done ? "✓"
+                        : phase.state == PhaseState.current ? "•"
+                        : "";
+                    font-size: 28px;
+                    font-weight: 700;
+                    color: phase.state == PhaseState.done
+                        ? Theme.on-accent : Theme.accent;
+                }
+            }
+            Text {
+                text: root.title(phase.phase);
+                font-size: 28px;
+                font-weight: phase.state == PhaseState.current ? 700 : 400;
+                color: phase.state == PhaseState.waiting
+                    ? Theme.muted : Theme.text;
+                vertical-alignment: center;
+            }
+        }
+        ButtonRow {
+            buttons: ViewState.buttons;
+            first-place: 0;
+        }
+    }
+}

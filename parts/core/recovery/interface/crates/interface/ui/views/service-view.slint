@@ -1,0 +1,82 @@
+import { Card } from "../components/card.slint";
+import { FocusedLineEdit } from "../components/focused-line-edit.slint";
+import { ViewHeading } from "../components/view-heading.slint";
+import { RecoveryFailureKind } from "../kinds.slint";
+import { ViewState, PersonInput } from "../state.slint";
+import { FailureTexts } from "../texts/failure-texts.slint";
+import { Theme } from "../theme.slint";
+
+// The address of the recovery service. The person goes on past the warning
+// of a plain HTTP address only with the box ticked.
+export component ServiceView inherits VerticalLayout {
+    spacing: 24px;
+    if !ViewState.plain-http: ViewHeading {
+        heading: @tr("Recovery service");
+        hint: @tr("The device sends the recovery code to this address. Change it only if an admin gave you another one. Press Enter to go on. Esc goes back.");
+    }
+    if ViewState.plain-http: ViewHeading {
+        heading: @tr("Potentially unsafe");
+        hint: @tr("The address uses plain HTTP, which is not encrypted. Use it only if an admin gave you the address. Tab ticks the box, Enter goes on.");
+        warning: true;
+    }
+    VerticalLayout {
+        spacing: 20px;
+        alignment: start;
+        // The field has the keys, and Tab, which it does not take, ticks the
+        // box.
+        FocusScope {
+            key-pressed(event) => {
+                if (event.text == Key.Tab) {
+                    PersonInput.toggle-warning-accepted();
+                    return accept;
+                }
+                reject
+            }
+            VerticalLayout {
+                FocusedLineEdit {
+                    text: ViewState.address;
+                    input-type: InputType.text;
+                    font-size: 32px;
+                    height: 72px;
+                    accepted(text) => {
+                        PersonInput.submit-address(text);
+                    }
+                }
+            }
+        }
+        if ViewState.recovery-failure != RecoveryFailureKind.none: Text {
+            text: FailureTexts.recovery(ViewState.recovery-failure);
+            font-size: 24px;
+            color: Theme.warning;
+            wrap: word-wrap;
+        }
+        if ViewState.plain-http: Card {
+            height: 96px;
+            selected: ViewState.warning-accepted;
+            clicked => {
+                PersonInput.toggle-warning-accepted();
+            }
+            HorizontalLayout {
+                padding: 24px;
+                spacing: 20px;
+                Rectangle {
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 8px;
+                    border-width: 3px;
+                    border-color: Theme.warning;
+                    background: ViewState.warning-accepted
+                        ? Theme.warning : transparent;
+                }
+                Text {
+                    text: @tr("I understand that the service is not verified and want to continue.");
+                    font-size: 24px;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+    }
+}

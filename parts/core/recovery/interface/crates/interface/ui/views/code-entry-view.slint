@@ -1,0 +1,79 @@
+import { FocusedLineEdit } from "../components/focused-line-edit.slint";
+import { ViewHeading } from "../components/view-heading.slint";
+import { CodeRefusalKind } from "../kinds.slint";
+import { ViewState, PersonInput } from "../state.slint";
+import { FailureTexts } from "../texts/failure-texts.slint";
+import { Theme } from "../theme.slint";
+
+// The code of the recovery, with the serial number that helps the admin
+// find the device, and why a code was refused.
+export component CodeEntryView inherits VerticalLayout {
+    pure function refusal(refusal: CodeRefusalKind) -> string {
+        if (refusal == CodeRefusalKind.malformed) {
+            return @tr("A code has eight letters and digits.");
+        }
+        if (refusal == CodeRefusalKind.not-accepted) {
+            return @tr("The code was not accepted. Check that it was given for this device.");
+        }
+        if (refusal == CodeRefusalKind.in-use) {
+            return @tr("The code is already in use. Contact the admin.");
+        }
+        if (refusal == CodeRefusalKind.ended) {
+            return @tr("The code no longer works. Ask the admin for a new code.");
+        }
+        if (refusal == CodeRefusalKind.failed) {
+            return FailureTexts.recovery(ViewState.recovery-failure);
+        }
+        return "";
+    }
+
+    spacing: 24px;
+    ViewHeading {
+        heading: @tr("Enter the recovery code");
+        hint: @tr("An admin of the device or support opens a recovery for it and tells you the code. The serial number helps them find the device.");
+    }
+    VerticalLayout {
+        spacing: 16px;
+        alignment: start;
+        Text {
+            text: @tr("Serial number");
+            font-size: 22px;
+            color: Theme.muted;
+        }
+        Text {
+            text: ViewState.serial-number;
+            font-size: 56px;
+            font-weight: 700;
+            color: Theme.text;
+        }
+        if ViewState.support != "": Text {
+            text: @tr("Support:") + " " + ViewState.support;
+            font-size: 22px;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: start;
+            FocusedLineEdit {
+                input-type: InputType.text;
+                font-size: 40px;
+                height: 80px;
+                width: 420px;
+                accepted(text) => {
+                    PersonInput.submit-code(text);
+                }
+            }
+        }
+        if ViewState.code-refusal != CodeRefusalKind.none: Text {
+            text: root.refusal(ViewState.code-refusal);
+            font-size: 24px;
+            color: Theme.warning;
+            wrap: word-wrap;
+        }
+        Text {
+            text: @tr("Type the code and press Enter. Esc goes back.");
+            font-size: 22px;
+            color: Theme.muted;
+        }
+    }
+}

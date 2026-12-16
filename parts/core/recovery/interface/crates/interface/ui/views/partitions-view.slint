@@ -1,0 +1,21 @@
+import { ChoiceCard } from "../components/choice-card.slint";
+import { ViewHeading } from "../components/view-heading.slint";
+import { ViewState } from "../state.slint";
+
+// The EFI partitions of several devices, told apart by the serial number
+// and the disk.
+export component PartitionsView inherits VerticalLayout {
+    spacing: 24px;
+    ViewHeading {
+        heading: @tr("Choose the disk of this device");
+        hint: @tr("Several disks contain recovery information. Choose the one with the serial number of this device.");
+    }
+    VerticalLayout {
+        spacing: 20px;
+        for partition[index] in ViewState.partitions: ChoiceCard {
+            title: partition.serial-number;
+            description: partition.disk;
+            place: index;
+        }
+    }
+}

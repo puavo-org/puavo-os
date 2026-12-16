@@ -1,0 +1,432 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: recovery-interface\n"
+"POT-Creation-Date: 2026-12-04 12:00+0000\n"
+"PO-Revision-Date: 2026-12-04 12:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "RecoveryWindow"
+msgid "Recovery"
+msgstr "Wiederherstellung"
+
+msgctxt "RecoveryWindow"
+msgid "Debug"
+msgstr "Debug"
+
+msgctxt "ButtonRow"
+msgid "Continue"
+msgstr "Weiter"
+
+msgctxt "ButtonRow"
+msgid "Back"
+msgstr "Zurück"
+
+msgctxt "ButtonRow"
+msgid "Change network"
+msgstr "Netzwerk wechseln"
+
+msgctxt "ButtonRow"
+msgid "Restart"
+msgstr "Neu starten"
+
+msgctxt "ButtonRow"
+msgid "Firmware settings"
+msgstr "Firmware-Einstellungen"
+
+msgctxt "ButtonRow"
+msgid "Power off"
+msgstr "Ausschalten"
+
+msgctxt "ButtonRow"
+msgid "Save the log"
+msgstr "Protokoll speichern"
+
+msgctxt "FailureTexts"
+msgid "This device has no recovery information on its disk."
+msgstr "Auf der Festplatte des Geräts fehlen die Wiederherstellungsdaten."
+
+msgctxt "FailureTexts"
+msgid "Type the address of a server alone, such as https://example.org."
+msgstr "Geben Sie die Adresse nur eines Servers ein, etwa https://example.org."
+
+msgctxt "FailureTexts"
+msgid "The recovery service did not answer."
+msgstr "Der Wiederherstellungsdienst hat nicht geantwortet."
+
+msgctxt "FailureTexts"
+msgid "The recovery service failed to prove who it is."
+msgstr "Der Wiederherstellungsdienst konnte seine Identität nicht nachweisen."
+
+msgctxt "FailureTexts"
+msgid "The code was not accepted. Check that it was given for this device."
+msgstr "Der Code wurde nicht angenommen. Prüfen Sie, ob er für dieses Gerät ausgegeben wurde."
+
+msgctxt "FailureTexts"
+msgid "The code is already in use. Contact the admin."
+msgstr "Der Code wird bereits verwendet. Wenden Sie sich an die Verwaltung."
+
+msgctxt "FailureTexts"
+msgid "The code no longer works. Ask the admin for a new code."
+msgstr "Der Code funktioniert nicht mehr. Fordern Sie bei der Verwaltung einen neuen Code an."
+
+msgctxt "FailureTexts"
+msgid "The recovery service refused this device. Contact support."
+msgstr "Der Wiederherstellungsdienst hat dieses Gerät abgelehnt. Wenden Sie sich an den Support."
+
+msgctxt "FailureTexts"
+msgid "Cancelling the request failed, so it stays. Try again when the network works."
+msgstr "Das Abbrechen der Anfrage ist fehlgeschlagen, sie bleibt bestehen. Versuchen Sie es erneut, wenn das Netzwerk funktioniert."
+
+msgctxt "FailureTexts"
+msgid "The recovery ended. Ask the admin for a new code."
+msgstr "Die Wiederherstellung wurde beendet. Fordern Sie bei der Verwaltung einen neuen Code an."
+
+msgctxt "FailureTexts"
+msgid "The key service failed to give the key."
+msgstr "Der Schlüsseldienst konnte den Schlüssel nicht ausgeben."
+
+msgctxt "FailureTexts"
+msgid "Getting the key failed."
+msgstr "Das Abrufen des Schlüssels ist fehlgeschlagen."
+
+msgctxt "ProblemTexts"
+msgid "Reset the disk encryption"
+msgstr "Festplattenverschlüsselung zurücksetzen"
+
+msgctxt "ProblemTexts"
+msgid "Forgotten PIN"
+msgstr "PIN vergessen"
+
+msgctxt "ProblemTexts"
+msgid "Reset the kernel command line"
+msgstr "Kernel-Befehlszeile zurücksetzen"
+
+msgctxt "BusyView"
+msgid "Starting..."
+msgstr "Wird gestartet..."
+
+msgctxt "BusyView"
+msgid "Checking the network connection..."
+msgstr "Netzwerkverbindung wird geprüft..."
+
+msgctxt "BusyView"
+msgid "Checking the firmware..."
+msgstr "Firmware wird geprüft..."
+
+msgctxt "BusyView"
+msgid "Looking for wireless networks..."
+msgstr "Drahtlose Netzwerke werden gesucht..."
+
+msgctxt "BusyView"
+msgid "Connecting to {}..."
+msgstr "Verbindung mit {} wird hergestellt..."
+
+msgctxt "BusyView"
+msgid "Contacting the recovery service..."
+msgstr "Wiederherstellungsdienst wird kontaktiert..."
+
+msgctxt "BusyView"
+msgid "Repairing the disk encryption..."
+msgstr "Festplattenverschlüsselung wird repariert..."
+
+msgctxt "BusyView"
+msgid "Saving the log..."
+msgstr "Das Protokoll wird gespeichert..."
+
+msgctxt "BusyView"
+msgid "Esc cancels."
+msgstr "Esc bricht ab."
+
+msgctxt "CodeEntryView"
+msgid "A code has eight letters and digits."
+msgstr "Ein Code hat acht Buchstaben und Ziffern."
+
+msgctxt "CodeEntryView"
+msgid "The code was not accepted. Check that it was given for this device."
+msgstr "Der Code wurde nicht angenommen. Prüfen Sie, ob er für dieses Gerät ausgegeben wurde."
+
+msgctxt "CodeEntryView"
+msgid "The code is already in use. Contact the admin."
+msgstr "Der Code wird bereits verwendet. Wenden Sie sich an die Verwaltung."
+
+msgctxt "CodeEntryView"
+msgid "The code no longer works. Ask the admin for a new code."
+msgstr "Der Code funktioniert nicht mehr. Fordern Sie bei der Verwaltung einen neuen Code an."
+
+msgctxt "CodeEntryView"
+msgid "Enter the recovery code"
+msgstr "Wiederherstellungscode eingeben"
+
+msgctxt "CodeEntryView"
+msgid "An admin of the device or support opens a recovery for it and tells you the code. The serial number helps them find the device."
+msgstr "Die Verwaltung des Geräts oder der Support öffnet eine Wiederherstellung dafür und nennt Ihnen den Code. Die Seriennummer hilft beim Finden des Geräts."
+
+msgctxt "CodeEntryView"
+msgid "Serial number"
+msgstr "Seriennummer"
+
+msgctxt "CodeEntryView"
+msgid "Support:"
+msgstr "Support:"
+
+msgctxt "CodeEntryView"
+msgid "Type the code and press Enter. Esc goes back."
+msgstr "Geben Sie den Code ein und drücken Sie Enter. Esc geht zurück."
+
+msgctxt "FirmwareSetupView"
+msgid "The firmware is ready for the reset."
+msgstr "Die Firmware ist bereit für das Zurücksetzen."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the Secure Boot keys in the firmware setup first."
+msgstr "Löschen Sie zuerst die Secure-Boot-Schlüssel in den Firmware-Einstellungen."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the TPM in the firmware setup first."
+msgstr "Löschen Sie zuerst das TPM in den Firmware-Einstellungen."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the Secure Boot keys and the TPM in the firmware setup first."
+msgstr "Löschen Sie zuerst die Secure-Boot-Schlüssel und das TPM in den Firmware-Einstellungen."
+
+msgctxt "FirmwareSetupView"
+msgid "Open the firmware setup"
+msgstr "Firmware-Einstellungen öffnen"
+
+msgctxt "FirmwareSetupView"
+msgid "Clear the TPM at the next start"
+msgstr "TPM beim nächsten Start löschen"
+
+msgctxt "FirmwareSetupView"
+msgid "Back"
+msgstr "Zurück"
+
+msgctxt "FirmwareSetupView"
+msgid "The device restarts into its firmware setup. If it does not, press the setup key while it starts."
+msgstr "Das Gerät startet in die Firmware-Einstellungen neu. Falls nicht, drücken Sie beim Start die Setup-Taste."
+
+msgctxt "FirmwareSetupView"
+msgid "The device restarts, and its firmware asks to confirm the clear."
+msgstr "Das Gerät startet neu, und die Firmware fragt nach einer Bestätigung des Löschens."
+
+msgctxt "FirmwareSetupView"
+msgid "Clear them in the firmware setup, save, and start Recovery again."
+msgstr "Löschen Sie sie in den Firmware-Einstellungen, speichern Sie und starten Sie die Wiederherstellung erneut."
+
+msgctxt "NetworksView"
+msgid "open"
+msgstr "offen"
+
+msgctxt "NetworksView"
+msgid "passphrase"
+msgstr "Kennwort"
+
+msgctxt "NetworksView"
+msgid "user name"
+msgstr "Benutzername"
+
+msgctxt "NetworksView"
+msgid "No wireless networks found."
+msgstr "Keine drahtlosen Netzwerke gefunden."
+
+msgctxt "NetworksView"
+msgid "R searches again."
+msgstr "R sucht erneut."
+
+msgctxt "NetworksView"
+msgid "Choose a network"
+msgstr "Netzwerk wählen"
+
+msgctxt "NetworksView"
+msgid "Arrows choose, Enter connects, R searches again."
+msgstr "Pfeiltasten wählen, Enter verbindet, R sucht erneut."
+
+msgctxt "NoticeView"
+msgid "No disk contains the recovery information of a device."
+msgstr "Keine Festplatte enthält Wiederherstellungsdaten eines Geräts."
+
+msgctxt "NoticeView"
+msgid "This step is not available yet."
+msgstr "Dieser Schritt ist noch nicht verfügbar."
+
+msgctxt "NoticeView"
+msgid "Networks with a user name of one's own are not supported yet."
+msgstr "Netzwerke mit eigenem Benutzernamen werden noch nicht unterstützt."
+
+msgctxt "NoticeView"
+msgid "Looking for wireless networks failed."
+msgstr "Die Suche nach drahtlosen Netzwerken ist fehlgeschlagen."
+
+msgctxt "NoticeView"
+msgid "The network refused the connection. Check the passphrase."
+msgstr "Das Netzwerk hat die Verbindung abgelehnt. Prüfen Sie das Kennwort."
+
+msgctxt "NoticeView"
+msgid "The network did not answer in time."
+msgstr "Das Netzwerk hat nicht rechtzeitig geantwortet."
+
+msgctxt "NoticeView"
+msgid "Connecting to the network failed."
+msgstr "Die Verbindung mit dem Netzwerk ist fehlgeschlagen."
+
+msgctxt "NoticeView"
+msgid "The key is missing. Enter the code again."
+msgstr "Der Schlüssel fehlt. Geben Sie den Code erneut ein."
+
+msgctxt "NoticeView"
+msgid "Turn Secure Boot on in the firmware setup, then start Recovery again."
+msgstr "Schalten Sie Secure Boot in den Firmware-Einstellungen ein und starten Sie dann die Wiederherstellung erneut."
+
+msgctxt "NoticeView"
+msgid "The TPM does not answer. Turn it on in the firmware setup, then start Recovery again."
+msgstr "Das TPM antwortet nicht. Schalten Sie es in den Firmware-Einstellungen ein und starten Sie dann die Wiederherstellung erneut."
+
+msgctxt "NoticeView"
+msgid "Repairing the disk encryption failed."
+msgstr "Die Reparatur der Festplattenverschlüsselung ist fehlgeschlagen."
+
+msgctxt "NoticeView"
+msgid "All steps are done. The device restarts to finish."
+msgstr "Alle Schritte sind erledigt. Das Gerät startet zum Abschluss neu."
+
+msgctxt "NoticeView"
+msgid "The log was saved to {}."
+msgstr "Das Protokoll wurde auf {} gespeichert."
+
+msgctxt "NoticeView"
+msgid "No USB stick with a FAT file system was found. Insert one and try again."
+msgstr "Es wurde kein USB-Stick mit FAT-Dateisystem gefunden. Stecken Sie einen ein und versuchen Sie es erneut."
+
+msgctxt "NoticeView"
+msgid "The log was saved, but the USB stick failed to unmount. Turn the device off before taking the stick out."
+msgstr "Das Protokoll wurde gespeichert, aber der USB-Stick konnte nicht ausgehängt werden. Schalten Sie das Gerät aus, bevor Sie den Stick entfernen."
+
+msgctxt "NoticeView"
+msgid "Saving the log failed."
+msgstr "Das Protokoll konnte nicht gespeichert werden."
+
+msgctxt "NoticeView"
+msgid "The recovery needs the disk the device was installed on."
+msgstr "Die Wiederherstellung braucht die Festplatte, auf der das Gerät installiert wurde."
+
+msgctxt "PartitionsView"
+msgid "Choose the disk of this device"
+msgstr "Wählen Sie die Festplatte dieses Geräts"
+
+msgctxt "PartitionsView"
+msgid "Several disks contain recovery information. Choose the one with the serial number of this device."
+msgstr "Mehrere Festplatten enthalten Wiederherstellungsdaten. Wählen Sie die mit der Seriennummer dieses Geräts."
+
+msgctxt "PassphraseView"
+msgid "Passphrase for {}"
+msgstr "Kennwort für {}"
+
+msgctxt "PassphraseView"
+msgid "Type the passphrase and press Enter. Tab shows it."
+msgstr "Geben Sie das Kennwort ein und drücken Sie Enter. Tab zeigt es an."
+
+msgctxt "PhasesView"
+msgid "Prepare the firmware"
+msgstr "Firmware vorbereiten"
+
+msgctxt "PhasesView"
+msgid "Connect to a network"
+msgstr "Mit einem Netzwerk verbinden"
+
+msgctxt "PhasesView"
+msgid "Enter the code"
+msgstr "Code eingeben"
+
+msgctxt "PhasesView"
+msgid "Repair the disk encryption"
+msgstr "Festplattenverschlüsselung reparieren"
+
+msgctxt "PhasesView"
+msgid "Reset the kernel command line"
+msgstr "Kernel-Befehlszeile zurücksetzen"
+
+msgctxt "PhasesView"
+msgid "These steps fix the device."
+msgstr "Diese Schritte reparieren das Gerät."
+
+msgctxt "ServiceView"
+msgid "Recovery service"
+msgstr "Wiederherstellungsdienst"
+
+msgctxt "ServiceView"
+msgid "The device sends the recovery code to this address. Change it only if an admin gave you another one. Press Enter to go on. Esc goes back."
+msgstr "Das Gerät sendet den Wiederherstellungscode an diese Adresse. Ändern Sie sie nur, wenn die Administration Ihnen eine andere gegeben hat. Drücken Sie Enter, um fortzufahren. Esc geht zurück."
+
+msgctxt "ServiceView"
+msgid "Potentially unsafe"
+msgstr "Möglicherweise unsicher"
+
+msgctxt "ServiceView"
+msgid "The address uses plain HTTP, which is not encrypted. Use it only if an admin gave you the address. Tab ticks the box, Enter goes on."
+msgstr "Die Adresse verwendet unverschlüsseltes HTTP. Verwenden Sie die Adresse nur, wenn die Administration sie Ihnen gegeben hat. Tab setzt das Häkchen, Enter fährt fort."
+
+msgctxt "ServiceView"
+msgid "I understand that the service is not verified and want to continue."
+msgstr "Ich verstehe, dass der Dienst nicht überprüft werden konnte, und möchte fortfahren."
+
+msgctxt "StartView"
+msgid "The device has a new mainboard, or its Secure Boot keys or its TPM were cleared."
+msgstr "Das Gerät hat eine neue Hauptplatine, oder seine Secure-Boot-Schlüssel oder sein TPM wurden gelöscht."
+
+msgctxt "StartView"
+msgid "The PIN of the device is forgotten."
+msgstr "Die PIN des Geräts ist vergessen."
+
+msgctxt "StartView"
+msgid "The device stops while starting after a change to its settings."
+msgstr "Das Gerät bleibt nach einer Änderung seiner Einstellungen beim Start stehen."
+
+msgctxt "StartView"
+msgid "What needs fixing?"
+msgstr "Was muss behoben werden?"
+
+msgctxt "StartView"
+msgid "Choose what happened to this device."
+msgstr "Wählen Sie, was mit diesem Gerät passiert ist."
+
+msgctxt "WaitingView"
+msgid "In the queue of the key service."
+msgstr "In der Warteschlange des Schlüsseldienstes."
+
+msgctxt "WaitingView"
+msgid "Next in the queue."
+msgstr "Als Nächstes in der Warteschlange."
+
+msgctxt "WaitingView"
+msgid "Number {} in the queue."
+msgstr "Platz {} in der Warteschlange."
+
+msgctxt "WaitingView"
+msgid "Waiting for the key"
+msgstr "Warten auf den Schlüssel"
+
+msgctxt "WaitingView"
+msgid "Back cancels the request, and the same code works again."
+msgstr "Zurück bricht die Anfrage ab, und derselbe Code funktioniert erneut."
+
+msgctxt "WaitingView"
+msgid "Waiting for the code"
+msgstr "Warten auf den Code"
+
+msgctxt "WaitingView"
+msgid "The code is already in use. Contact the admin."
+msgstr "Der Code wird bereits verwendet. Wenden Sie sich an die Verwaltung."
+
+msgctxt "WaitingView"
+msgid "The device tries the code again by itself."
+msgstr "Das Gerät versucht den Code selbst erneut."
+
+msgctxt "WaitingView"
+msgid "The device may be turned off. Recovery continues when it is started again."
+msgstr "Das Gerät darf ausgeschaltet werden. Die Wiederherstellung wird beim nächsten Start fortgesetzt."

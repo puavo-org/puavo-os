@@ -1,0 +1,22 @@
+import { LineEdit } from "std-widgets.slint";
+
+// A field that takes the keys once it is shown.
+export component FocusedLineEdit {
+    in-out property <string> text <=> field.text;
+    in property <InputType> input-type <=> field.input-type;
+    in property <length> font-size <=> field.font-size;
+    callback accepted <=> field.accepted;
+
+    VerticalLayout {
+        field := LineEdit { }
+    }
+    // The focus waits until Slint has created the field.
+    Timer {
+        interval: 1ms;
+        running: true;
+        triggered => {
+            self.running = false;
+            field.focus();
+        }
+    }
+}

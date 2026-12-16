@@ -1,0 +1,84 @@
+import { Card } from "../components/card.slint";
+import { ViewHeading } from "../components/view-heading.slint";
+import { SecurityKind } from "../kinds.slint";
+import { ViewState, PersonInput } from "../state.slint";
+import { Theme } from "../theme.slint";
+
+// The wireless networks found. The list scrolls to keep the chosen network
+// in view, since a busy place has more networks than the screen has rows.
+export component NetworksView inherits VerticalLayout {
+    // A row of the list and the gap under it.
+    property <length> row-height: 76px;
+    property <length> row-spacing: 12px;
+    property <length> row-pitch: self.row-height + self.row-spacing;
+
+    pure function security(security: SecurityKind) -> string {
+        if (security == SecurityKind.open) {
+            return @tr("open");
+        }
+        if (security == SecurityKind.personal) {
+            return @tr("passphrase");
+        }
+        return @tr("user name");
+    }
+
+    spacing: 24px;
+    vertical-stretch: 1;
+    // Height the list does not take stays under it.
+    alignment: start;
+    ViewHeading {
+        heading: ViewState.networks.length == 0
+            ? @tr("No wireless networks found.")
+            : @tr("Choose a network");
+        hint: ViewState.networks.length == 0
+            ? @tr("R searches again.")
+            : @tr("Arrows choose, Enter connects, R searches again.");
+    }
+    Flickable {
+        vertical-stretch: 1;
+        min-height: root.row-pitch;
+        viewport-height: ViewState.networks.length * root.row-pitch;
+        // Keeps the chosen row in the middle, without scrolling past either
+        // end of the list.
+        viewport-y: Math.max(
+            Math.min(0px, (self.height - root.row-pitch) / 2
+                - ViewState.selected * root.row-pitch),
+            Math.min(0px, self.height - self.viewport-height));
+        VerticalLayout {
+            spacing: root.row-spacing;
+            for network[index] in ViewState.networks: Card {
+                height: root.row-height;
+                selected: ViewState.selected == index;
+                clicked => {
+                    ViewState.selected = index;
+                    PersonInput.activate(index);
+                }
+                HorizontalLayout {
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    spacing: 24px;
+                    Text {
+                        text: network.name;
+                        font-size: 28px;
+                        font-weight: 700;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    Text {
+                        text: root.security(network.security);
+                        font-size: 22px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: network.signal + " %";
+                        font-size: 22px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

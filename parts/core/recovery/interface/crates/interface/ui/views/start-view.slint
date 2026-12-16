@@ -1,0 +1,37 @@
+import { ButtonRow } from "../components/button-row.slint";
+import { ChoiceCard } from "../components/choice-card.slint";
+import { ViewHeading } from "../components/view-heading.slint";
+import { ProblemKind } from "../kinds.slint";
+import { ViewState } from "../state.slint";
+import { ProblemTexts } from "../texts/problem-texts.slint";
+
+// The problems the person chooses from, and the buttons after them.
+export component StartView inherits VerticalLayout {
+    pure function description(problem: ProblemKind) -> string {
+        if (problem == ProblemKind.full-reset) {
+            return @tr("The device has a new mainboard, or its Secure Boot keys or its TPM were cleared.");
+        }
+        if (problem == ProblemKind.forgotten-pin) {
+            return @tr("The PIN of the device is forgotten.");
+        }
+        return @tr("The device stops while starting after a change to its settings.");
+    }
+
+    spacing: 24px;
+    ViewHeading {
+        heading: @tr("What needs fixing?");
+        hint: @tr("Choose what happened to this device.");
+    }
+    VerticalLayout {
+        spacing: 20px;
+        for problem[index] in ViewState.problems: ChoiceCard {
+            title: ProblemTexts.title(problem);
+            description: root.description(problem);
+            place: index;
+        }
+        ButtonRow {
+            buttons: ViewState.buttons;
+            first-place: ViewState.problems.length;
+        }
+    }
+}

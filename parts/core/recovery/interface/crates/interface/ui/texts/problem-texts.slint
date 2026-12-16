@@ -1,0 +1,15 @@
+import { ProblemKind } from "../kinds.slint";
+
+// The problems by name, as the start lists them and the phases show the
+// chosen one.
+export global ProblemTexts {
+    public pure function title(problem: ProblemKind) -> string {
+        if (problem == ProblemKind.full-reset) {
+            return @tr("Reset the disk encryption");
+        }
+        if (problem == ProblemKind.forgotten-pin) {
+            return @tr("Forgotten PIN");
+        }
+        return @tr("Reset the kernel command line");
+    }
+}

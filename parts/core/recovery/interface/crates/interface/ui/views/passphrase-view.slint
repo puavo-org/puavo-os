@@ -1,0 +1,34 @@
+import { FocusedLineEdit } from "../components/focused-line-edit.slint";
+import { ViewHeading } from "../components/view-heading.slint";
+import { ViewState, PersonInput } from "../state.slint";
+
+// The passphrase of a network, hidden unless the person shows it.
+export component PassphraseView inherits VerticalLayout {
+    spacing: 24px;
+    ViewHeading {
+        heading: @tr("Passphrase for {}", ViewState.network-name);
+        hint: @tr("Type the passphrase and press Enter. Tab shows it.");
+    }
+    // The field has the keys, and Tab, which it does not take, shows or
+    // hides the passphrase.
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Tab) {
+                ViewState.passphrase-shown = !ViewState.passphrase-shown;
+                return accept;
+            }
+            reject
+        }
+        VerticalLayout {
+            FocusedLineEdit {
+                input-type: ViewState.passphrase-shown
+                    ? InputType.text : InputType.password;
+                font-size: 28px;
+                height: 72px;
+                accepted(text) => {
+                    PersonInput.submit-passphrase(text);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,82 @@
+import { ButtonRow } from "../components/button-row.slint";
+import { ViewHeading } from "../components/view-heading.slint";
+import { NoticeKind } from "../kinds.slint";
+import { ViewState } from "../state.slint";
+import { FailureTexts } from "../texts/failure-texts.slint";
+
+// A notice, which the person continues from.
+export component NoticeView inherits VerticalLayout {
+    pure function heading(notice: NoticeKind) -> string {
+        if (notice == NoticeKind.no-device-partition) {
+            return @tr("No disk contains the recovery information of a device.");
+        }
+        if (notice == NoticeKind.step-not-available) {
+            return @tr("This step is not available yet.");
+        }
+        if (notice == NoticeKind.enterprise-not-supported) {
+            return @tr("Networks with a user name of one's own are not supported yet.");
+        }
+        if (notice == NoticeKind.scan-failed) {
+            return @tr("Looking for wireless networks failed.");
+        }
+        if (notice == NoticeKind.network-refused) {
+            return @tr("The network refused the connection. Check the passphrase.");
+        }
+        if (notice == NoticeKind.network-no-answer) {
+            return @tr("The network did not answer in time.");
+        }
+        if (notice == NoticeKind.network-failed) {
+            return @tr("Connecting to the network failed.");
+        }
+        if (notice == NoticeKind.recovery-failed) {
+            return FailureTexts.recovery(ViewState.recovery-failure);
+        }
+        if (notice == NoticeKind.repair-no-key) {
+            return @tr("The key is missing. Enter the code again.");
+        }
+        if (notice == NoticeKind.repair-secure-boot-disabled) {
+            return @tr("Turn Secure Boot on in the firmware setup, then start Recovery again.");
+        }
+        if (notice == NoticeKind.repair-tpm-not-working) {
+            return @tr("The TPM does not answer. Turn it on in the firmware setup, then start Recovery again.");
+        }
+        if (notice == NoticeKind.repair-failed) {
+            return @tr("Repairing the disk encryption failed.");
+        }
+        if (notice == NoticeKind.finished) {
+            return @tr("All steps are done. The device restarts to finish.");
+        }
+        if (notice == NoticeKind.log-saved) {
+            return @tr("The log was saved to {}.", ViewState.notice-detail);
+        }
+        if (notice == NoticeKind.log-no-usb-stick) {
+            return @tr("No USB stick with a FAT file system was found. Insert one and try again.");
+        }
+        if (notice == NoticeKind.log-not-unmounted) {
+            return @tr("The log was saved, but the USB stick failed to unmount. Turn the device off before taking the stick out.");
+        }
+        return @tr("Saving the log failed.");
+    }
+
+    // The words of the boot trust manager of a failed repair, or where the
+    // recovery needs a disk.
+    pure function hint(notice: NoticeKind) -> string {
+        if (notice == NoticeKind.no-device-partition) {
+            return @tr("The recovery needs the disk the device was installed on.");
+        }
+        if (notice == NoticeKind.repair-failed) {
+            return ViewState.notice-detail;
+        }
+        return "";
+    }
+
+    spacing: 24px;
+    ViewHeading {
+        heading: root.heading(ViewState.notice);
+        hint: root.hint(ViewState.notice);
+    }
+    ButtonRow {
+        buttons: ViewState.buttons;
+        first-place: 0;
+    }
+}
