@@ -19,6 +19,7 @@ class image::hsm {
     or title == 'puavo-kps'
     or title == 'puavo-ltsp-client'
     or title == 'puavo-ltsp-install'
+    or title == 'puavo-recovery-environment-signed'
     or title == 'rsync'
     or title == 'ssss'
     or title == 'tpm2-tools'

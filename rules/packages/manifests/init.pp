@@ -38,6 +38,7 @@ class packages {
     , 'puavo-ltsp-install'
     , 'puavo-pam'
     , 'puavo-pkg'
+    , 'puavo-recovery-environment-signed'
     , 'puavo-sharedir-client'
     , 'puavo-sharedir-manager'
     , 'puavo-usb-factory'
