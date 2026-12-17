@@ -56,6 +56,7 @@ class SysInfo
       [ :update_secureboot_info, 'Secure Boot state'                ],
       [ :update_sku_number,      'SKU number'                       ],
       [ :update_uefi_info,       'uefi'                             ],
+      [ :update_uki_info,        'update UKI installation info'     ],
       [ :update_uptime,          'host uptime'                      ],
       [ :update_wifi,            'WIFI information'                 ],
       [ :update_windows_info,    'Windows information'              ],
@@ -198,6 +199,22 @@ class SysInfo
 
   def update_uefi_info
     @data[:uefi] = File.exist?("/sys/firmware/efi")
+  end
+
+  def update_uki_info
+    stubinfo_path = '/sys/firmware/efi/efivars/' \
+                      'StubInfo-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f'
+    # systemd-stub writes its version here in case we have booted from
+    # an UKI kernel.  Thus the "stubinfo_path" should exist in UKI boot
+    # and not otherwise.  Executing
+    # "/usr/lib/puavo-ltsp-install/is-uki-install" is more authoritative,
+    # but it mounts the EFI partition and is a bit too expensive for our
+    # purposes here, as this should be reliable enough for information
+    # collection.  The structure intentionally leaves it open to add some
+    # other UKI-related info here.
+    @data[:uki] = {
+      :is_uki_installation => File.exist?(stubinfo_path),
+    }
   end
 
   def convert_ramsize_to_bytes(size_str)
