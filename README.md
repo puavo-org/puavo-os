@@ -15,9 +15,15 @@ submodules (unless the repository was cloned with parameter --recursive):
     git submodule init
     git submodule update
 
-To setup build host, run (with sudo or as root):
+The build uses `PUAVO_BUILD_DIR` (default `/home`) for root filesystems
+(`imagebuilds/`), finished images (`puavo-os-images/`) and the Squid cache
+(`var_spool_squid/`). To use a different directory, export `PUAVO_BUILD_DIR`
+before host setup and keep it set for subsequent builds. `PUAVO_ROOTFS`,
+`PUAVO_IMAGES` and `PUAVO_SQUID_CACHE_DIR` override the individual paths.
 
-    sudo make setup-buildhost
+To set up the build host, run:
+
+    make setup-buildhost
 
 If the host clock is behind, APT can reject a newly signed repository index.
 Use `make timesync=yes rootfs-update` to set the host clock once before the
@@ -30,9 +36,6 @@ To build Puavo OS image, run:
     make rootfs-debootstrap
     make rootfs-update
     make rootfs-image
-
-After successful build, the built image can be found by
-default from /srv/puavo-os-images
 
 Run `make help` to get help.
 
