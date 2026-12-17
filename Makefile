@@ -188,9 +188,13 @@ help:
 	@echo '    mirror_dir           Mirror directory (for images and rdiffs)'
 	@echo '    rootfs_dir           Puavo OS rootfs directory [$(rootfs_dir)]'
 
+ifneq ($(filter rootfs-debootstrap,$(MAKECMDGOALS)),)
+$(rootfs_dir): rootfs-debootstrap
+else
 $(rootfs_dir):
 	@echo ERROR: rootfs does not exist, make rootfs-debootstrap first >&2
 	@false
+endif
 
 .PHONY: rootfs-debootstrap
 rootfs-debootstrap: check-buildhost
@@ -233,7 +237,7 @@ update-mime-database:
 	$(_sudo) /usr/lib/puavo-ltsp-client/update-mime-database --force
 
 .PHONY: rootfs-image
-rootfs-image:
+rootfs-image: $(filter rootfs-debootstrap rootfs-sync-repo rootfs-update,$(MAKECMDGOALS))
 	./.aux/run-with-signing-pin $(MAKE) _image_file='$(_image_file)' rootfs-image-locked
 
 # Using -comp lzo instead of gzip, because we prefer to optimize decompression
