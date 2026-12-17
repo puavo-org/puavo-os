@@ -823,7 +823,7 @@ class packages {
   $hpuefi_module            = 'hpuefi/3.07'
   $nvidia_dkms_535_module   = 'nvidia-current/550.163.01'
   $r8168_module             = 'r8168/8.051.02'
-  $virtualbox_module        = 'virtualbox/7.2.22'
+  $virtualbox_module        = 'virtualbox/7.2.24'
 
   $all_dkms_modules =
     $::puavoimage_class ? {
