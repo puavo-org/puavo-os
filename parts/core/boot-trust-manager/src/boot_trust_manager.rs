@@ -10,7 +10,7 @@ use log::{debug, error, info, warn};
 use udev::Device;
 
 use crate::{
-    configurators::{Configurator, configurators},
+    configurators::{Activation, Configurator, configurators},
     devices::{
         block_device::{BlockDevice, GenericBlockDevice, holders},
         boot_vault::{
@@ -86,7 +86,7 @@ impl BootTrustManager {
     pub fn manage(&self) -> Result<(), PuavoError> {
         // Process all activated configurators sequentially.
         // If no configurator is available, exit immediately.
-        let configurators = match configurators() {
+        let mut configurators = match configurators() {
             Ok(configurators) => configurators,
             Err(error) => {
                 error!("Failed to load configurators: {}", error);
@@ -101,7 +101,18 @@ impl BootTrustManager {
 
         let display = choose_display(self.configuration.force_console);
 
-        Self::configure(&*display, configurators).inspect_err(|error| {
+        let result = Self::configure(&*display, &mut configurators);
+
+        for configurator in &mut configurators {
+            if let Err(error) = configurator.postconfigure(&result) {
+                warn!(
+                    "Configurator '{}' postconfigure failed: {error}",
+                    configurator.name(),
+                );
+            }
+        }
+
+        result.inspect_err(|error| {
             if matches!(error,
                         PuavoError::NoEFIBootDisk(_)
                           | PuavoError::NoBootVault
@@ -109,6 +120,7 @@ impl BootTrustManager {
                           | PuavoError::NoPrimaryLuksPartition) {
                 // these conditions are normal and we need not tell user
                 warn!("Configuration failed: {} (this error condition is normal on some installation types)", error);
+
                 return;
             }
             error!("Configuration failed: {}", error);
@@ -132,11 +144,8 @@ impl BootTrustManager {
         display: &dyn UserDisplay,
         boot_vault: BootVault,
         primary_partition_manager: LuksTpmTokenManager,
-        configurators: Vec<Box<dyn Configurator>>,
+        configurators: &mut [Box<dyn Configurator>],
     ) -> Result<(), PuavoError> {
-        // After a recovery key unlock the configurators run even without
-        // Secure Boot, so the device can be reconfigured. The configurators
-        // that need Secure Boot check it themselves.
         if !efi::is_secure_boot_enabled()
             && !matches!(
                 boot_vault.unlock_method(),
@@ -144,6 +153,7 @@ impl BootTrustManager {
             )
         {
             info!("Secure Boot is disabled, skipping configuration...");
+
             return Ok(());
         }
 
@@ -170,28 +180,41 @@ impl BootTrustManager {
         display: &dyn UserDisplay,
         mut boot_vault: BootVault,
         mut primary_partition_manager: LuksTpmTokenManager,
-        configurators: Vec<Box<dyn Configurator>>,
+        configurators: &mut [Box<dyn Configurator>],
     ) -> Result<(), PuavoError> {
         info!("Starting configuration...");
-        for mut configurator in configurators {
+        for configurator in configurators {
             debug!("Processing configurator '{}'", configurator.name());
 
-            if !configurator
-                .activate(&mut boot_vault, &mut primary_partition_manager)?
-            {
-                debug!("Configurator did not activate");
-                continue;
+            let activation = configurator
+                .activate(&mut boot_vault, &mut primary_partition_manager)?;
+            match activation {
+                Activation::Inactive => {
+                    debug!("Configurator is inactive");
+                    continue;
+                }
+                Activation::Passive => {
+                    // Passive configurator only inspects, does not make any
+                    // changes.
+                    debug!("Configurator is activated passively");
+                }
+                Activation::Active => {
+                    info!("Configurator is activated");
+                    diagnostics::request(DiagnosticsKind::Update);
+                }
             }
 
-            info!("Configurator activated");
-            diagnostics::request(DiagnosticsKind::Update);
             configurator.configure(
                 &mut boot_vault,
                 &mut primary_partition_manager,
                 display,
             )?;
+
             info!("Configuration completed");
-            let _ = display.clear();
+
+            if activation == Activation::Active {
+                let _ = display.clear();
+            }
         }
 
         // Clear TPM dictionary attack lockout if we have the auth file.
@@ -235,7 +258,7 @@ impl BootTrustManager {
     /// `MountGuard` on drop.
     fn configure(
         display: &dyn UserDisplay,
-        configurators: Vec<Box<dyn Configurator>>,
+        configurators: &mut [Box<dyn Configurator>],
     ) -> Result<(), PuavoError> {
         let (efi_mount, _extended_boot_mount, primary_device_path, vault_path) =
             Self::setup(None)?;
@@ -276,7 +299,7 @@ impl BootTrustManager {
     /// - `Err(error)` if configuration fails.
     pub fn configure_with_paths(
         display: &dyn UserDisplay,
-        configurators: Vec<Box<dyn Configurator>>,
+        configurators: &mut [Box<dyn Configurator>],
         boot_vault_image_path: &PathBuf,
         primary_device_path: String,
     ) -> Result<(), PuavoError> {
@@ -363,7 +386,9 @@ impl BootTrustManager {
             .ok_or(PuavoError::NoPrimaryLuksPartition)?;
         let primary_partition_device_path = primary_partition_device
             .devnode()
-            .ok_or(PuavoError::NoPrimaryLuksPartition)?
+            .ok_or_else(|| {
+                PuavoError::NotFound("Primary LUKS device node".into())
+            })?
             .to_string_lossy()
             .to_string();
         info!(

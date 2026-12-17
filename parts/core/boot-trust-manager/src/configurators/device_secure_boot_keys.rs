@@ -9,7 +9,7 @@ use std::{
 use log::{error, info};
 
 use crate::{
-    configurators::Configurator,
+    configurators::{Activation, Configurator},
     devices::boot_vault::{BootVault, BootVaultResources},
     display::UserDisplay,
     error::PuavoError,
@@ -89,8 +89,11 @@ impl Configurator for DeviceSecureBootKeysConfigurator {
         &self,
         _boot_vault: &mut BootVault,
         _primary_partition: &mut LuksTpmTokenManager,
-    ) -> Result<bool, PuavoError> {
-        Ok(true)
+    ) -> Result<Activation, PuavoError> {
+        // Does make changes but these are normal operations on every boot,
+        // so mark as passive so that diagnostics updates are not triggered
+        // on every boot.
+        Ok(Activation::Passive)
     }
 
     fn configure(

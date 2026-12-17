@@ -1,4 +1,5 @@
 use crate::configurators::device_secure_boot_keys::DeviceSecureBootKeysConfigurator;
+use crate::configurators::disk_encryption_info::DiskEncryptionInfoConfigurator;
 use crate::configurators::enrollment::EnrollmentConfigurator;
 use crate::configurators::pin::PinConfigurator;
 use crate::configurators::secure_boot_update::{
@@ -11,9 +12,23 @@ use crate::error::PuavoError;
 use crate::luks::tokens::LuksTpmTokenManager;
 
 pub mod device_secure_boot_keys;
+pub mod disk_encryption_info;
 pub mod enrollment;
 pub mod pin;
 pub mod secure_boot_update;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Activation {
+    /// Do not execute configure().
+    Inactive,
+
+    /// Execute configure() without requesting diagnostics.
+    /// Makes no changes, but inspects system state.
+    Passive,
+
+    /// Execute configure() and request diagnostics.  Makes changes.
+    Active,
+}
 
 /// Build and return all available configurator instances.
 /// Configurator becomes available when its configuration file is present.
@@ -47,7 +62,8 @@ pub fn configurators() -> Result<Vec<Box<dyn Configurator>>, PuavoError> {
         .chain(configurators(EnrollmentConfigurator::new()?))
         .chain(configurators(ApplySecureBootUpdateConfigurator::new(
             secure_boot_update,
-        )));
+        )))
+        .chain(configurators(DiskEncryptionInfoConfigurator::new()));
 
     Ok(configurators.collect())
 }
@@ -69,14 +85,17 @@ pub trait Configurator {
     /// - `primary_partition`: Manager for the primary encrypted partition.
     ///
     /// Returns:
-    /// - `Ok(true)` if the configurator should execute.
-    /// - `Ok(false)` to skip execution.
+    /// - `Ok(Activation::Inactive)` to skip configuration.
+    /// - `Ok(Activation::Passive)` to execute configuration
+    ///   without requesting diagnostics or clearing the display.
+    /// - `Ok(Activation::Active)` to execute configuration
+    ///   with diagnostics and subsequent display clearing.
     /// - `Err(error)` if prerequisite checks failed.
     fn activate(
         &self,
         boot_vault: &mut BootVault,
         primary_partition: &mut LuksTpmTokenManager,
-    ) -> Result<bool, PuavoError>;
+    ) -> Result<Activation, PuavoError>;
 
     /// Execute the configurator's main logic.
     ///
@@ -96,4 +115,13 @@ pub trait Configurator {
 
     /// Return a friendly name for this configurator.
     fn name(&self) -> &'static str;
+
+    /// Run after the overall configuration attempt, even if this
+    /// configurator was not activated or encrypted devices were unavailable.
+    fn postconfigure(
+        &mut self,
+        _result: &Result<(), PuavoError>,
+    ) -> Result<(), PuavoError> {
+        Ok(())
+    }
 }

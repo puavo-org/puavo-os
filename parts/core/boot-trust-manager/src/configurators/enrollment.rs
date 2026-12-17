@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
 use crate::{
-    configurators::Configurator,
+    configurators::{Activation, Configurator},
     devices::{
         boot_vault::{BootVault, BootVaultResources, BootVaultUnlockMethod},
         unlock_restrictions::UnlockRestrictions,
@@ -493,18 +493,18 @@ impl Configurator for EnrollmentConfigurator {
         &self,
         boot_vault: &mut BootVault,
         _primary_partition: &mut LuksTpmTokenManager,
-    ) -> Result<bool, PuavoError> {
+    ) -> Result<Activation, PuavoError> {
         // Check if enrollment is explicitly required (e.g. PIN change)
         if boot_vault.is_enrollment_required() {
             info!("Enrollment is explicitly required");
-            return Ok(true);
+            return Ok(Activation::Active);
         }
 
         // The enrollments bind the Secure Boot state, so they are skipped
         // while Secure Boot is disabled.
         if !efi::is_secure_boot_enabled() {
             info!("Skipping enrollments, because Secure Boot is disabled");
-            return Ok(false);
+            return Ok(Activation::Inactive);
         }
 
         if !matches!(
@@ -515,7 +515,7 @@ impl Configurator for EnrollmentConfigurator {
                 "Skipping enrollments, because the device was not unlocked with TPM"
             );
             // NOTE: Enrollments might require the TPM PIN, which was not used for unlocking
-            return Ok(false);
+            return Ok(Activation::Inactive);
         }
 
         let resources = boot_vault.resources();
@@ -523,7 +523,7 @@ impl Configurator for EnrollmentConfigurator {
 
         if Self::any_configuration_changed(&items, resources)? {
             debug!("Enrollment configurations have changed");
-            return Ok(true);
+            return Ok(Activation::Active);
         }
 
         // Check if PCR state matches the cache from last successful enrollment.
@@ -531,7 +531,7 @@ impl Configurator for EnrollmentConfigurator {
         match Self::pcr_cache_matches(&items, resources) {
             Ok(true) => {
                 debug!("PCR state matches cache, skipping token validation");
-                return Ok(false);
+                return Ok(Activation::Inactive);
             }
             Ok(false) => {
                 debug!("PCR state differs from cache, will validate tokens");
@@ -548,7 +548,11 @@ impl Configurator for EnrollmentConfigurator {
         let any_invalid_token =
             Self::any_invalid_token(boot_vault.device_mut(), pin.as_ref())?;
 
-        Ok(any_invalid_token)
+        Ok(if any_invalid_token {
+            Activation::Active
+        } else {
+            Activation::Inactive
+        })
     }
 
     fn configure(

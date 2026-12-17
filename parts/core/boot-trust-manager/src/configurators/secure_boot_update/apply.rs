@@ -4,7 +4,7 @@ use log::{info, warn};
 
 use crate::{
     configurators::{
-        Configurator, enrollment::EnrollmentConfigurator,
+        Activation, Configurator, enrollment::EnrollmentConfigurator,
         secure_boot_update::SecureBootUpdateContext,
     },
     devices::boot_vault::{BootVault, BootVaultResources},
@@ -87,8 +87,12 @@ impl Configurator for ApplySecureBootUpdateConfigurator {
         &self,
         boot_vault: &mut BootVault,
         _primary_partition: &mut LuksTpmTokenManager,
-    ) -> Result<bool, PuavoError> {
-        Ok(self.ready_to_apply(boot_vault.resources())?.is_some())
+    ) -> Result<Activation, PuavoError> {
+        Ok(if self.ready_to_apply(boot_vault.resources())?.is_some() {
+            Activation::Active
+        } else {
+            Activation::Inactive
+        })
     }
 
     fn configure(

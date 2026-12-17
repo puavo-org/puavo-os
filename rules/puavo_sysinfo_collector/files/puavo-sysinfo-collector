@@ -38,26 +38,29 @@ class SysInfo
 
   def update_all
     update_functions = [
-      [ :update_release_info,    'release information'              ],
+      [ :update_battery_info,    'battery information'              ],
+      [ :update_benchmarks,      'benchmarks'                       ],
+      [ :update_encryption_info, 'encrypted installation info'      ],
+      [ :update_extra_contents,  'extra system contents'            ],
       [ :update_facter_values,   'facter values'                    ],
-      [ :update_interfaces,      'network interfaces information'   ],
+      [ :update_free_space_info, 'partition free space information' ],
       [ :update_hard_drive_info, 'hard drive information'           ],
-      [ :update_uefi_info,       'uefi'                             ],
-      [ :update_memory_info,     'memory information'               ],
+      [ :update_interfaces,      'network interfaces information'   ],
+      [ :update_local_puavoconf, 'local puavo-conf information'     ],
+      [ :update_login_info,      'last user logged in'              ],
       [ :update_lspci_info,      'PCI information'                  ],
       [ :update_lsusb_info,      'USB information'                  ],
-      [ :update_wifi,            'WIFI information'                 ],
-      [ :update_xrandr,          'xrandr information'               ],
-      [ :update_battery_info,    'battery information'              ],
-      [ :update_extra_contents,  'extra system contents'            ],
-      [ :update_free_space_info, 'partition free space information' ],
-      [ :update_windows_info,    'Windows information'              ],
-      [ :update_sku_number,      'SKU number'                       ],
-      [ :update_local_puavoconf, 'local puavo-conf information'     ],
+      [ :update_memory_info,     'memory information'               ],
       [ :update_puavopkg_info,   'installed puavo-pkg information'  ],
-      [ :update_login_info,      'last user logged in'              ],
+      [ :update_release_info,    'release information'              ],
+      [ :update_secureboot_info, 'Secure Boot state'                ],
+      [ :update_sku_number,      'SKU number'                       ],
+      [ :update_uefi_info,       'uefi'                             ],
+      [ :update_uki_info,        'update UKI installation info'     ],
       [ :update_uptime,          'host uptime'                      ],
-      [ :update_benchmarks,      'benchmarks'                       ],
+      [ :update_wifi,            'WIFI information'                 ],
+      [ :update_windows_info,    'Windows information'              ],
+      [ :update_xrandr,          'xrandr information'               ],
     ]
 
     update_functions.each do |update_item|
@@ -67,6 +70,16 @@ class SysInfo
       rescue StandardError => e
         warn "error in updating #{ comment }: #{e}"
       end
+    end
+  end
+
+  def update_encryption_info
+    info_path = '/run/puavo/disk-encryption.json'
+    @data[:encryption_info] = nil
+    begin
+      @data[:encryption_info] = JSON.parse( IO.read(info_path) )
+    rescue StandardError => e
+      warn "could not read encryption info from #{ info_path }: #{ e.message }"
     end
   end
 
@@ -188,6 +201,22 @@ class SysInfo
     @data[:uefi] = File.exist?("/sys/firmware/efi")
   end
 
+  def update_uki_info
+    stubinfo_path = '/sys/firmware/efi/efivars/' \
+                      'StubInfo-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f'
+    # systemd-stub writes its version here in case we have booted from
+    # an UKI kernel.  Thus the "stubinfo_path" should exist in UKI boot
+    # and not otherwise.  Executing
+    # "/usr/lib/puavo-ltsp-install/is-uki-install" is more authoritative,
+    # but it mounts the EFI partition and is a bit too expensive for our
+    # purposes here, as this should be reliable enough for information
+    # collection.  The structure intentionally leaves it open to add some
+    # other UKI-related info here.
+    @data[:uki] = {
+      :is_uki_installation => File.exist?(stubinfo_path),
+    }
+  end
+
   def convert_ramsize_to_bytes(size_str)
     matchdata = size_str.match(/^(\d+)\s*(\w+)$/)
     return 0 unless matchdata
@@ -254,6 +283,17 @@ class SysInfo
 
   def update_lsusb_info
     @data[:lsusb_values] = %x(lsusb).strip.split("\n").map(&:strip)
+  end
+
+  def update_secureboot_info
+    path = '/sys/firmware/efi/efivars/' \
+             'SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c'
+    @data[:secure_boot] = nil
+    begin
+      @data[:secure_boot] = (File.binread(path, 5).getbyte(4) == 1)
+    rescue Errno::ENOENT
+      @data[:secure_boot] = false
+    end
   end
 
   def update_wifi
@@ -444,11 +484,11 @@ class SysInfo
   end
 
   def update_login_info
-    last_output = %x(last -n 1 --time-format iso -w 1 :1 :2 :3 :4 :5 :6 :7 :9)
+    last_output = %x(last -n 1 --time-format iso -w tty1 tty2 tty3 tty4)
     login_line = last_output.split("\n").first
     return unless login_line
 
-    uid, _, _, timestamp = *login_line.split
+    uid, _, timestamp = *login_line.split
 
     @data[:logins] = {
       :last => { :uid => uid, :timestamp => timestamp },
