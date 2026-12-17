@@ -73,13 +73,13 @@ class SysInfo
   end
 
   def update_encryption_info
-    cmd = [ '/usr/lib/puavo-ltsp-install/is-encrypted-install', '/images' ]
-    output, status = Open3.capture2(*cmd)
-    unless status.success? then
-      raise 'could not determine if this is an encrypted installation'
+    info_path = '/run/puavo/disk-encryption.json'
+    @data[:encryption_info] = nil
+    begin
+      @data[:encryption_info] = JSON.parse( IO.read(info_path) )
+    rescue StandardError => e
+      warn "could not read encryption info from #{ info_path }: #{ e.message }"
     end
-
-    @data[:encrypted_installation] = (output.strip == 'true')
   end
 
   def update_release_info
