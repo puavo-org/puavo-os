@@ -27,8 +27,8 @@
 
     "usr/libexec/fwupd/efi/fwupdx64.efi.signed",
 
-    "boot/kernel-6.12.121+deb13.1-amd64.uki.efi",
-    "boot/kernel-6.12.121+deb13.1-amd64.uki.efi.bsdiff",
+    "boot/kernel-6.12.122+deb13.1-amd64.uki.efi",
+    "boot/kernel-6.12.122+deb13.1-amd64.uki.efi.bsdiff",
     "boot/kernel-7.3.4+deb13-amd64.uki.efi",
     "boot/kernel-7.3.4+deb13-amd64.uki.efi.bsdiff",
     "boot/addons/bootserver.addon.efi",
@@ -52,7 +52,7 @@
         "usr/lib/grub/puavo/i386-efi/grubia32.efi.signed",
         "usr/lib/grub/puavo-netboot/grubx64.efi.signed",
         "var/lib/tftpboot/efi64/grubx64.efi",
-        "boot/kernel-6.12.121+deb13.1-amd64.uki.efi",
+        "boot/kernel-6.12.122+deb13.1-amd64.uki.efi",
         "boot/kernel-7.3.4+deb13-amd64.uki.efi",
         "boot/addons/bootserver.addon.efi",
         "boot/addons/diskinstaller.addon.efi",

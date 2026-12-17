@@ -19,7 +19,7 @@ class kernels {
   # backported kernel.
 
   $kernel_versions = {
-    'default' => '6.12.121+deb13.1-amd64',
+    'default' => '6.12.122+deb13.1-amd64',
     'flux'    => '7.3.4+deb13-amd64',
     'modern'  => '7.3.4+deb13-amd64',
   }

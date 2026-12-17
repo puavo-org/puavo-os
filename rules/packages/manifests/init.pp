@@ -838,8 +838,8 @@ class packages {
   @packages::kernels::kernel_package {
     'default':
       dkms_modules => $all_dkms_modules,
-      package_name => 'linux-image-6.12.121+deb13.1-amd64-unsigned',
-      version      => '6.12.121+deb13.1-amd64';
+      package_name => 'linux-image-6.12.122+deb13.1-amd64-unsigned',
+      version      => '6.12.122+deb13.1-amd64';
 
     'modern':
       dkms_modules   => [ $hpuefi_module ],
