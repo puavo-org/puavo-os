@@ -1,0 +1,11 @@
+if [ -n "$(dconf read /org/gnome/shell/extensions/tiling-assistant/overridden-settings)" ]; then
+  # we have visited Trixie where tiling-assistant was enabled,
+  # but as Bookworm has no tiling assistant, we need to reset
+  # some keybindings so they work as expected
+  dconf reset /org/gnome/desktop/wm/keybindings/maximize
+  dconf reset /org/gnome/desktop/wm/keybindings/unmaximize
+  dconf reset /org/gnome/mutter/keybindings/toggle-tiled-left
+  dconf reset /org/gnome/mutter/keybindings/toggle-tiled-right
+  dconf reset /org/gnome/mutter/edge-tiling
+  dconf reset /org/gnome/shell/extensions/tiling-assistant/overridden-settings
+fi
