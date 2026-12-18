@@ -16,6 +16,7 @@ auth    sufficient                      pam_permit.so
 account required        pam_permit.so
 
 session required        pam_limits.so
+session required        pam_limits.so conf=/etc/security/puavo-gdm-audio.conf
 
 session required        pam_permit.so
 # The pam_umask module will set the umask according to the system default in

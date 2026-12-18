@@ -1,1 +1,5 @@
 account required        pam_permit.so
+session required        pam_permit.so
+session [success=ok default=1] pam_exec.so quiet quiet_log type=open_session /usr/local/sbin/puavo-has-gdm-session
+session required        pam_limits.so conf=/etc/security/puavo-gdm-audio.conf
+session optional        pam_systemd.so

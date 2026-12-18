@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+# The user manager has its own PAM service. The GDM session can still be
+# opening while logind waits for the manager to start.
+uid=$(/usr/bin/id -u -- "$PAM_USER")
+sessions=$(/usr/bin/loginctl show-user "$uid" -p Sessions --value)
+for session in $sessions; do
+  service=$(/usr/bin/loginctl show-session "$session" -p Service --value) || continue
+  case "$service" in
+    gdm-password|gdm-autologin) ;;
+    *) continue ;;
+  esac
+
+  state=$(/usr/bin/loginctl show-session "$session" -p State --value) || continue
+  case "$state" in
+    opening|online|active) exit 0 ;;
+  esac
+done
+
+exit 1

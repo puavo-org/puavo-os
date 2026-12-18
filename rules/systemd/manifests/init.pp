@@ -7,6 +7,15 @@ class systemd {
       require => Package['libpam-runtime'],
       source  => 'puppet:///modules/systemd/etc_pam.d_systemd-user';
 
+    '/etc/security/puavo-gdm-audio.conf':
+      require => Package['libpam-runtime'],
+      source  => 'puppet:///modules/systemd/puavo-gdm-audio.conf';
+
+    '/usr/local/sbin/puavo-has-gdm-session':
+      mode    => '0755',
+      require => Package['systemd'],
+      source  => 'puppet:///modules/systemd/puavo-has-gdm-session';
+
     '/etc/systemd/journald.conf':
       require => Package['systemd'],
       source  => 'puppet:///modules/systemd/journald.conf';
