@@ -20,6 +20,10 @@ class systemd {
     '/etc/systemd/system/default.target':
       ensure => link,
       target => '/usr/lib/systemd/system/graphical.target';
+
+    '/etc/tmpfiles.d/tmp.conf':
+      require => Package['systemd'],
+      source  => 'puppet:///modules/systemd/etc_tmpfiles.d_tmp.conf';
   }
 
   Package <|
