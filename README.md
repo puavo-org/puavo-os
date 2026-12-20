@@ -15,18 +15,23 @@ submodules (unless the repository was cloned with parameter --recursive):
     git submodule init
     git submodule update
 
+The build uses `PUAVO_BUILD_DIR` (default `/home`) for root filesystems
+(`imagebuilds/`), finished images (`puavo-os-images/`) and the Squid cache
+(`var_spool_squid/`). `PUAVO_ROOTFS`, `PUAVO_IMAGES` and
+`PUAVO_SQUID_CACHE_DIR` override the individual paths.
+
 `make setup-buildhost` configures and restarts Squid by default.
 To skip local Squid, run `export PUAVO_SQUID_CACHE_DIR=` before setup.
 To use an existing proxy, also set `PUAVO_CACHE_PROXY=host:port`.
 
-To build Puavo OS image, run:
+To build an image under `$HOME/puavo-test`:
+
+    export PUAVO_BUILD_DIR="$HOME/puavo-test"
+    make setup-buildhost
 
     make rootfs-debootstrap
     make rootfs-update
     make rootfs-image
-
-After successful build, the built image can be found by
-default from /srv/puavo-os-images
 
 Run `make help` to get help.
 
