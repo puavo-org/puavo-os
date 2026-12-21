@@ -189,8 +189,7 @@ var FileItemMenu = class {
             }
 
             this._addSeparator();
-
-            if (fileItem.attributeCanExecute && !fileItem.isDirectory && !fileItem.isValidDesktopFile && fileItem.execLine && Gio.content_type_can_be_executable(fileItem.attributeContentType)) {
+            if (fileItem.attributeCanExecute && !fileItem.isDirectory && !fileItem.isValidDesktopFile && !fileItem.isAppImageFile && fileItem.execLine && Gio.content_type_can_be_executable(fileItem.attributeContentType)) {
                 let execLine = fileItem.execLine;
                 this._addElementToMenu(_('Run as a program'), () => {
                     DesktopIconsUtil.spawnCommandLine(`"${execLine}"`);
@@ -240,10 +239,10 @@ var FileItemMenu = class {
                 ).set_sensitive(!allowCutCopyTrash);
             }
 
-            if (fileItem.isValidDesktopFile && !this._desktopManager.writableByOthers && !fileItem.writableByOthers && (selectedItemsNum == 1)) {
+            if ((fileItem.isValidDesktopFile || fileItem.isAppImageFile) && !this._desktopManager.writableByOthers && !fileItem.writableByOthers && (selectedItemsNum == 1)) {
                 this._addSeparator();
                 this._addElementToMenu(
-                    fileItem.trustedDesktopFile ? _("Don't Allow Launching") : _('Allow Launching'),
+                    (fileItem.trustedDesktopFile || fileItem.trustedAppImageFile) ? _("Don't Allow Launching") : _('Allow Launching'),
                     () => {
                         this._currentFileItem.onAllowDisallowLaunchingClicked();
                     }
