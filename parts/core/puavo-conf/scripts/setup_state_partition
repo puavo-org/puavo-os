@@ -109,6 +109,7 @@ case "$puavo_hosttype" in
       /var/lib/puavo
       /var/lib/samba
       /var/lib/shorewall
+      /var/lib/tailscale
       /var/lib/tftpboot/ltsp
       /var/log
       /var/spool/anacron
@@ -128,6 +129,7 @@ case "$puavo_hosttype" in
       /var/lib/puavo
       /var/lib/puavo-desktop
       /var/lib/systemd
+      /var/lib/tailscale
       /var/log
       /var/spool/anacron
     '

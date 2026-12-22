@@ -28,6 +28,7 @@ class image::bundle::basic {
   include ::ssh_server
   include ::sysctl
   include ::syslog
+  include ::tailscale
   include ::tlp
   include ::tmux
   include ::udev

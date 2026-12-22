@@ -4,6 +4,7 @@ class apt::default_repositories {
   include ::apt::fasttrack
   include ::apt::multiarch
   include ::apt::repositories
+  include ::apt::tailscale
 
   $archivemirror        = 'archive.debian.org'
   $archivemirror_path   = '/debian'

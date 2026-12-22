@@ -396,6 +396,11 @@ set services {
       /etc/rc5.d/S01smbd -> ../init.d/smbd
     }}
 
+  { tailscaled {
+      /etc/systemd/system/multi-user.target.wants/tailscaled.service
+        -> /usr/lib/systemd/system/tailscaled.service
+    }}
+
   { tlp {
       /etc/systemd/system/multi-user.target.wants/tlp.service
         -> /usr/lib/systemd/system/tlp.service

@@ -1,0 +1,7 @@
+{
+  "puavo.service.tailscaled.enabled": {
+    "default": "false",
+    "description": "Enable/disable Tailscale node agent",
+    "typehint": "bool"
+  }
+}
