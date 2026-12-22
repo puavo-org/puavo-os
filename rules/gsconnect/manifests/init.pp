@@ -1,4 +1,5 @@
 class gsconnect {
+  include ::desktop::local_applications
   include ::gsconnect::dconf
   include ::packages
   include ::puavo_conf

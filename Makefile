@@ -1,8 +1,9 @@
 # Environment
 PUAVO_BUILDS_BASEDIR	?= /home
-PUAVO_IMAGES		?= $(PUAVO_BUILDS_BASEDIR)/puavo-os-images
-PUAVO_ROOTFS		?= $(PUAVO_BUILDS_BASEDIR)/imagebuilds
-PUAVO_SQUID_CACHE_DIR	?= $(PUAVO_BUILDS_BASEDIR)/var_spool_squid
+PUAVO_BUILD_DIR		?= $(PUAVO_BUILDS_BASEDIR)
+PUAVO_IMAGES		?= $(PUAVO_BUILD_DIR)/puavo-os-images
+PUAVO_ROOTFS		?= $(PUAVO_BUILD_DIR)/imagebuilds
+PUAVO_SQUID_CACHE_DIR	?= $(PUAVO_BUILD_DIR)/var_spool_squid
 
 # Public, configurable variables
 all_image_classes       := allinone exam hsm
@@ -80,12 +81,11 @@ _pkgbuild_dependencies := kernel-wedge,python3-dacite,python3-jinja2,python3-pyd
 
 _debootstrap_packages  := apt-utils,equivs,git,jq,locales,lsb-release,make,puppet,puppet-module-puppetlabs-sshkeys-core,python3-debian,python3-requests,sudo,wget,$(_pkgbuild_dependencies)
 
-_cache_configured := $(shell grep -qs puavo-os /etc/squid/squid.conf \
-			 && echo true || echo false)
 ifdef PUAVO_CACHE_PROXY
   _proxy_address := ${PUAVO_CACHE_PROXY}
-else ifeq ($(_cache_configured),true)
-  _proxy_address := 127.0.0.1:3128
+else ifdef PUAVO_SQUID_CACHE_DIR
+  _proxy_address := $(shell grep -qs puavo-os /etc/squid/squid.conf \
+                            && echo 127.0.0.1:3128)
 endif
 ifdef _proxy_address
 _proxywrap_cmd := $(CURDIR)/.aux/proxywrap --with-proxy $(_proxy_address)
@@ -178,9 +178,12 @@ help:
 	@echo '    upload-debs          upload debs to remote archive'
 	@echo
 	@echo 'Variables:'
+	@echo '    PUAVO_BUILD_DIR      build directory [$(PUAVO_BUILD_DIR)]'
+	@echo '    PUAVO_CACHE_PROXY    existing cache proxy (host:port)'
+	@echo '    PUAVO_SQUID_CACHE_DIR  set to an empty string to skip local Squid'
 	@echo '    debootstrap_mirror   debootstrap mirror [$(debootstrap_mirror)]'
 	@echo '    image_dir            directory for images [$(image_dir)]'
-	@echo '    install_image_dir    directory for install images [\$(image_dir)/install]'
+	@echo '    install_image_dir    directory for install images [$(install_image_dir)]'
 	@echo '    images_urlbase       Prefix for image urls (https://...)'
 	@echo '    mirror_dir           Mirror directory (for images and rdiffs)'
 	@echo '    rootfs_dir           Puavo OS rootfs directory [$(rootfs_dir)]'
@@ -231,7 +234,7 @@ update-mime-database:
 
 .PHONY: rootfs-image
 rootfs-image:
-	./.aux/run-with-signing-pin $(MAKE) rootfs-image-locked
+	./.aux/run-with-signing-pin $(MAKE) _image_file='$(_image_file)' rootfs-image-locked
 
 # Using -comp lzo instead of gzip, because we prefer to optimize decompression
 # speed for faster boots, even though image sizes are slightly bigger than with

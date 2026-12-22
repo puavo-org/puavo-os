@@ -7,8 +7,6 @@ puavo_rootfs=$2
 puavo_squid_cache_dir=$3
 
 install -o root  -g root  -m 755 -d "$puavo_images" "$puavo_rootfs"
-install -o proxy -g proxy -m 755 -d "$puavo_squid_cache_dir"
-ln -fns "$puavo_squid_cache_dir" /var/spool/squid
 
 #
 # install tools needed for building images
@@ -45,13 +43,19 @@ apt-get -y install $packages
 
 # setup squid as caching proxy for apt and puavo-pkg
 
-apt-get -y install squid
+if [ -n "$puavo_squid_cache_dir" ]; then
+  install -o proxy -g proxy -m 755 -d "$puavo_squid_cache_dir"
+  if [ ! "$puavo_squid_cache_dir" -ef /var/spool/squid ]; then
+    puavo_squid_cache_dir=$(realpath "$puavo_squid_cache_dir")
+    ln -sfnT "$puavo_squid_cache_dir" /var/spool/squid
+  fi
+  apt-get -y install squid
 
-if [ -e /etc/squid/squid.conf -a ! -e /etc/squid/squid.conf.orig ]; then
-  mv /etc/squid/squid.conf /etc/squid/squid.conf.orig
-fi
+  if [ -e /etc/squid/squid.conf -a ! -e /etc/squid/squid.conf.orig ]; then
+    mv /etc/squid/squid.conf /etc/squid/squid.conf.orig
+  fi
 
-cat <<'EOF' > /etc/squid/squid.conf
+  cat <<'EOF' > /etc/squid/squid.conf
 # puavo-os build cache/proxy
 acl SSL_ports port 443
 acl Safe_ports port 80		# http
@@ -81,8 +85,9 @@ refresh_pattern -i (/cgi-bin/|\?) 0	0%	0
 refresh_pattern .		0	20%	4320
 EOF
 
-systemctl enable squid.service
-service squid restart
+  systemctl enable squid.service
+  service squid restart
+fi
 
 touch "${puavo_rootfs}/.is_puavo_buildhost"
 
